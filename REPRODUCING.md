@@ -70,9 +70,10 @@ powershell -ExecutionPolicy Bypass -File scripts/Build-MiniCPM.ps1 `
   -RadianceArchive 'D:\mirrors\radiance-ddcb9c69-base-patched'
 ```
 
-- `KvmemMirror` 必须含固定 KVMem Git commit；脚本用 `git clone --no-local` 重新克隆，不采用其工作区改动。
-- `RadianceArchive` 必须是无 `.git` 的固定源码快照，含 `.radiance-source-manifest.json`，且完整匹配 1860 文件清单和五个基础补丁；脚本复制后重新校验，不是复用旧 build。
+- `KvmemMirror` 必须含固定 KVMem Git commit；脚本用 `git clone --no-local` 重新克隆，不采用其工作区改动，并记录 `git rev-parse HEAD`、`git status` 和 clean 状态。
+- `RadianceArchive` 必须是无 `.git` 的固定源码快照，含 `.radiance-source-manifest.json`，且完整匹配 1860 文件清单和五个基础补丁；脚本复制后重新校验，不是复用旧 build。精确文件清单同时拒绝额外 build、DLL、EXE、缓存和 Ornith 文件。
 - 两种模式都会从空目录编译。离线模式在核验时以反向 `git apply --check` 和全部文件哈希替代 Git working-tree diff，并明确记录 `git_metadata=false`。
+- **验证范围：离线固定源路径与在线默认路径必须分别验收。** 本轮本机只验证离线路径；在线 GitHub 拉取受 TLS／代理影响，尚未验证。README 的默认方式仍为在线固定提交获取，需由网络正常的环境另行完整复现后才能标记为已验证。
 
 ## 5. group128＋group256 完整回归与数值专项
 

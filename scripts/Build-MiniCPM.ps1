@@ -21,11 +21,22 @@ if (Test-Path -LiteralPath $WorkRoot) {
 $LogDir = Join-Path $WorkRoot 'logs'
 $StateDir = Join-Path $WorkRoot 'state'
 New-Item -ItemType Directory -Path $LogDir, $StateDir | Out-Null
+$NativeLog = Join-Path $LogDir 'native-commands.log'
+$script:NativeCommandIndex = 0
 Start-Transcript -LiteralPath (Join-Path $LogDir 'build-transcript.txt') | Out-Null
 function Invoke-Checked([string]$FilePath, [string[]]$CommandArgs) {
-    Write-Host ('> ' + $FilePath + ' ' + ($CommandArgs -join ' '))
-    & $FilePath @CommandArgs
-    if ($LASTEXITCODE -ne 0) { throw "$FilePath exited with code $LASTEXITCODE" }
+    $script:NativeCommandIndex++
+    $Header = "`n===== COMMAND $script:NativeCommandIndex =====`n> $FilePath $($CommandArgs -join ' ')"
+    Write-Host $Header
+    $Header | Out-File -LiteralPath $NativeLog -Append -Encoding utf8
+    # Windows PowerShell 5.1 can promote native stderr to a terminating error
+    # under EAP=Stop. Preserve raw output first, then gate only on the exit code.
+    $PreviousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & $FilePath @CommandArgs 2>&1 | Tee-Object -FilePath $NativeLog -Append
+    $Code = $LASTEXITCODE
+    $ErrorActionPreference = $PreviousPreference
+    if ($Code -ne 0) { throw "$FilePath exited with code $Code; see $NativeLog (command $script:NativeCommandIndex)" }
 }
 try {
     $Python = (Get-Command python -ErrorAction Stop).Source
@@ -79,6 +90,12 @@ try {
     }
     $KvmemHead = (& $Git -C $Kvmem rev-parse HEAD).Trim()
     if ($KvmemHead -ne 'ecfcc82f75348f453982a21352397e2d39c45a25') { throw "Unexpected KVMem HEAD: $KvmemHead" }
+    & $Git -C $Kvmem status --short --branch | Set-Content -LiteralPath (Join-Path $StateDir 'kvmem-git-status.txt') -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw 'Could not record the independent KVMem clone status.' }
+    $KvmemDirty = @(& $Git -C $Kvmem status --porcelain=v1)
+    if ($LASTEXITCODE -ne 0 -or $KvmemDirty.Count -ne 0) { throw "Independent KVMem clone is not clean: $($KvmemDirty -join '; ')" }
+    [ordered]@{ head = $KvmemHead; clone_mode = $(if ($Offline) { '--no-local' } else { 'online-depth-1-fetch' }); status = 'clean'; status_porcelain = @($KvmemDirty) } |
+        ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $StateDir 'kvmem-source-identity.json') -Encoding utf8
     if (-not $Offline) {
         $Prepare = Join-Path $Kvmem 'backends\radiance\tools\prepare_native.py'
         Invoke-Checked $Python @($Prepare, '--destination', $Radiance)
@@ -103,23 +120,29 @@ try {
     $Build = Join-Path $WorkRoot 'build'
     if (Test-Path -LiteralPath $Build) { throw "Build directory unexpectedly exists: $Build" }
     $RocmPosix = $Rocm.Replace('\', '/')
-    $Clang = Join-Path $Rocm 'lib\llvm\bin\clang.exe'
-    $ClangXX = Join-Path $Rocm 'lib\llvm\bin\clang++.exe'
+    $BuildPosix = $Build.Replace('\', '/')
+    $RadiancePosix = $Radiance.Replace('\', '/')
+    $KvmemPosix = $Kvmem.Replace('\', '/')
+    $JsonPosix = $JsonInclude.Replace('\', '/')
+    $NinjaPosix = $Ninja.Replace('\', '/')
+    $RcPosix = $Rc.Replace('\', '/')
+    $Clang = (Join-Path $Rocm 'lib\llvm\bin\clang.exe').Replace('\', '/')
+    $ClangXX = (Join-Path $Rocm 'lib\llvm\bin\clang++.exe').Replace('\', '/')
     $HipFlags = "--rocm-path=`"$RocmPosix`" --rocm-device-lib-path=`"$RocmPosix/lib/llvm/amdgcn/bitcode`""
     $env:ROCM_PATH = $Rocm
     $env:HIP_PATH = $Rocm
     $env:PATH = "$(Split-Path -Parent $Ninja);$Rocm\bin;$env:PATH"
     $CMakeArgs = @(
-        '-S', $Radiance, '-B', $Build, '-G', 'Ninja',
-        "-DCMAKE_MAKE_PROGRAM=$Ninja", '-DCMAKE_BUILD_TYPE=Release',
+        '-S', $RadiancePosix, '-B', $BuildPosix, '-G', 'Ninja',
+        "-DCMAKE_MAKE_PROGRAM=$NinjaPosix", '-DCMAKE_BUILD_TYPE=Release',
         "-DCMAKE_C_COMPILER=$Clang", "-DCMAKE_CXX_COMPILER=$ClangXX", "-DCMAKE_HIP_COMPILER=$ClangXX",
-        "-DCMAKE_RC_COMPILER=$Rc", '-DCMAKE_HIP_ARCHITECTURES=gfx1101', '-DCMAKE_HIP_PLATFORM=amd',
-        "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$Rocm", "-DCMAKE_HIP_FLAGS=$HipFlags",
-        '-DRAD_GPU_TARGETS=gfx1101', "-DRAD_HIPCC=$Rocm\bin\hipcc.exe", "-DRAD_HIP_RUNTIME=$Rocm\lib\amdhip64.lib",
+        "-DCMAKE_RC_COMPILER=$RcPosix", '-DCMAKE_HIP_ARCHITECTURES=gfx1101', '-DCMAKE_HIP_PLATFORM=amd',
+        "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$RocmPosix", "-DCMAKE_HIP_FLAGS=$HipFlags",
+        '-DRAD_GPU_TARGETS=gfx1101', "-DRAD_HIPCC=$RocmPosix/bin/hipcc.exe", "-DRAD_HIP_RUNTIME=$RocmPosix/lib/amdhip64.lib",
         '-DRAD_WITH_HIP=ON', '-DRAD_CORE_GENERIC_GPU_TARGETS=OFF', '-DRAD_WITH_FFMPEG=OFF', '-DRAD_BUILD_TESTS=ON',
-        '-DR3D_QUALIFY_QWEN_IQR=ON', "-DRAD_KVMEM_SOURCE_DIR=$Kvmem",
-        "-DKVMEM_RADIANCE_JSON_INCLUDE_DIR=$JsonInclude",
-        "-DCMAKE_INSTALL_PREFIX=$Build\install", "-DRAD_DEFAULT_HOME=$Build\radiance_home"
+        '-DR3D_QUALIFY_QWEN_IQR=ON', "-DRAD_KVMEM_SOURCE_DIR=$KvmemPosix",
+        "-DKVMEM_RADIANCE_JSON_INCLUDE_DIR=$JsonPosix",
+        "-DCMAKE_INSTALL_PREFIX=$BuildPosix/install", "-DRAD_DEFAULT_HOME=$BuildPosix/radiance_home"
     )
     [ordered]@{ kvmem_commit = $KvmemHead; radiance_commit = $RadianceHead; group256_patch_sha256 = $PatchHash;
         source_mode = $(if ($Offline) { 'pinned-offline-source-and-git-mirror' } else { 'online-pinned-prepare-native' });
@@ -127,7 +150,16 @@ try {
         rocm = $Rocm; rc = $Rc; split_patch_applied = $false; ornith_patch_applied = $false } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $StateDir 'build-inputs.json') -Encoding utf8
     Invoke-Checked $CMake $CMakeArgs
-    Invoke-Checked $CMake @('--build', $Build, '--parallel', "$Jobs", '--target', 'radiance-kvmem-server', 'llama_dense_fp8', 'libr3d', 'libr3diqr', 'r3di_iqr_gpu_test')
+    $NinjaFile = Join-Path $Build 'build.ninja'
+    if (-not (Test-Path -LiteralPath $NinjaFile -PathType Leaf)) { throw "CMake returned success but did not generate $NinjaFile" }
+    $RequiredTargets = @('radiance-kvmem-server', 'llama_dense_fp8', 'libr3d', 'libr3diqr', 'r3di_iqr_gpu_test')
+    $TargetOutput = @(& $Ninja -C $Build -t targets all 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "Could not enumerate Ninja targets; see $NativeLog" }
+    $TargetOutput | Out-File -LiteralPath (Join-Path $LogDir 'ninja-targets.txt') -Encoding utf8
+    $AvailableTargets = @($TargetOutput | ForEach-Object { ("$_" -split ':', 2)[0] })
+    $MissingTargets = @($RequiredTargets | Where-Object { $_ -notin $AvailableTargets })
+    if ($MissingTargets.Count -ne 0) { throw "Required Ninja targets missing: $($MissingTargets -join ', '). See $(Join-Path $LogDir 'ninja-targets.txt')" }
+    Invoke-Checked $CMake (@('--build', $Build, '--parallel', "$Jobs", '--target') + $RequiredTargets)
     $Artifacts = @(
         'bin\radiance-kvmem-server.exe', 'bin\r3di_iqr_gpu_test.exe',
         'radiance_home\kernels\libr3diqr.dll', 'radiance_home\kernels\libr3d.dll',

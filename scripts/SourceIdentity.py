@@ -47,12 +47,25 @@ def baseline(source: Path, expected_csv: Path, out: Path):
         elif item["sha256"] != row["SHA256"].upper() or item["bytes"] != int(row["Bytes"]):
             failures.append(f"content/size mismatch: {path}")
     expected_paths = {row["Path"] for row in expected}
-    failures.extend(f"unexpected: {path}" for path in sorted(actual.keys() - expected_paths))
+    unexpected = sorted(actual.keys() - expected_paths)
+    failures.extend(f"unexpected: {path}" for path in unexpected)
+    forbidden = [
+        row["path"] for row in actual_rows
+        if Path(row["path"]).suffix.lower() in {".dll", ".exe", ".pyd", ".pyc", ".o", ".obj", ".so", ".lib", ".hsaco"}
+        or "ornith" in row["path"].lower()
+        # core/build is legitimate upstream source. The exact 1860-file
+        # inventory already rejects every extra output file; these root names
+        # additionally make accidental conventional build-tree copying explicit.
+        or Path(row["path"]).parts[0].lower() in {"build", "out", "cmake-build", "__pycache__", ".cache", ".pytest_cache"}
+    ]
+    failures.extend(f"forbidden source artifact: {path}" for path in forbidden)
     expected_root = "189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37"
     if root_hash != expected_root:
         failures.append(f"root manifest actual={root_hash} expected={expected_root}")
     result = {"mode": "baseline", "source": str(source), "files": len(actual_rows),
-              "root_manifest_sha256": root_hash, "passed": not failures, "failures": failures}
+              "root_manifest_sha256": root_hash, "git_metadata": (source / ".git").exists(),
+              "exact_path_size_sha256_inventory": True, "unexpected_files": unexpected,
+              "forbidden_artifacts": forbidden, "passed": not failures, "failures": failures}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(result, indent=2))

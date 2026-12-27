@@ -25,6 +25,12 @@
     "algorithm": "SHA256 over sorted UTF-8 lines: relative_posix_path + NUL + uppercase_file_sha256 + LF"
   },
   "patches": {
+    "kvmem_rdna3_test_gating": {
+      "path": "patches/kvmem-rdna3-libr4d-test-gating.patch",
+      "sha256": "F53D3DFFA99F09297AFDF913264060F094B356C4B169475898BBF4C8AD6D636D",
+      "applied_to_baseline": true,
+      "scope": "build-system-only: register two libr4d tests only when TARGET libr4d exists"
+    },
     "group256": {
       "path": "patches/minicpm5-iq8r-group256-rdna3.patch",
       "sha256": "BCD3BCB52AB17C577B08162D78B828C6E73845EC6A52FE11E6B19C37BD94AE2A",

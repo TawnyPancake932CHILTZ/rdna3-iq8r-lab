@@ -104,9 +104,12 @@ def run_side(label: str, model: Path, build: Path, rocm: Path, out: Path, port: 
     alias = 'minicpm5-validation'
     command = server_command(build, model, port, alias)
     (side / 'server-argv.json').write_text(json.dumps(command, indent=2), encoding='utf-8')
-    (side / 'environment.json').write_text(json.dumps(clean_env(build, rocm), indent=2), encoding='utf-8')
-    base = f'http://127.0.0.1:{port}'
     env = clean_env(build, rocm)
+    public_env_keys = ('ROCM_PATH', 'HIP_PATH', 'RADIANCE_HOME', 'RADIANCE_HIP_SMALL_D2H',
+                       'KVMEM_CAPTURE_EARLY_SEAL', 'OMP_NUM_THREADS')
+    public_env = {key: env[key] for key in public_env_keys}
+    (side / 'environment.json').write_text(json.dumps(public_env, indent=2), encoding='utf-8')
+    base = f'http://127.0.0.1:{port}'
     process = None
     records = []
     try:

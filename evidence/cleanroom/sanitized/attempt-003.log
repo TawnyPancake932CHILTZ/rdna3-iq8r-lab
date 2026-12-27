@@ -1,0 +1,15 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.47
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+> <LOCAL_PATH> init <LOCAL_PATH>
+error: missing config value GIT_CONFIG_VALUE_0
+fatal: unable to parse command-line config
+<LOCAL_PATH> exited with code 128
+At <LOCAL_PATH> char:32
++ ... TEXITCODE -ne 0) { throw "$FilePath exited with code $LASTEXITCODE" }
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (<LOCAL_PATH> with code 128:String) [], RuntimeException
+    + FullyQualifiedErrorId : <LOCAL_PATH> exited with code 128
+ 

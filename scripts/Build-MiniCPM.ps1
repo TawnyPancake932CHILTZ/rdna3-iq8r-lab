@@ -33,9 +33,13 @@ function Invoke-Checked([string]$FilePath, [string[]]$CommandArgs) {
     # under EAP=Stop. Preserve raw output first, then gate only on the exit code.
     $PreviousPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & $FilePath @CommandArgs 2>&1 | Tee-Object -FilePath $NativeLog -Append
+    # Buffer one command at a time so Windows PowerShell 5.1 does not mix
+    # Out-File UTF-8 headers with Tee-Object's UTF-16LE default encoding.
+    $Output = @(& $FilePath @CommandArgs 2>&1)
     $Code = $LASTEXITCODE
     $ErrorActionPreference = $PreviousPreference
+    $Output | ForEach-Object { Write-Host $_ }
+    $Output | Out-File -LiteralPath $NativeLog -Append -Encoding utf8
     if ($Code -ne 0) { throw "$FilePath exited with code $Code; see $NativeLog (command $script:NativeCommandIndex)" }
 }
 try {
@@ -94,8 +98,17 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not record the independent KVMem clone status.' }
     $KvmemDirty = @(& $Git -C $Kvmem status --porcelain=v1)
     if ($LASTEXITCODE -ne 0 -or $KvmemDirty.Count -ne 0) { throw "Independent KVMem clone is not clean: $($KvmemDirty -join '; ')" }
-    [ordered]@{ head = $KvmemHead; clone_mode = $(if ($Offline) { '--no-local' } else { 'online-depth-1-fetch' }); status = 'clean'; status_porcelain = @($KvmemDirty) } |
+    [ordered]@{ head = $KvmemHead; clone_mode = $(if ($Offline) { '--no-local' } else { 'online-depth-1-fetch' }); status = 'clean-before-build-patch'; status_porcelain = @($KvmemDirty) } |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $StateDir 'kvmem-source-identity.json') -Encoding utf8
+    $KvmemPatch = Join-Path $LabRoot 'patches\kvmem-rdna3-libr4d-test-gating.patch'
+    $KvmemPatchHash = (Get-FileHash -LiteralPath $KvmemPatch -Algorithm SHA256).Hash
+    if ($KvmemPatchHash -ne 'F53D3DFFA99F09297AFDF913264060F094B356C4B169475898BBF4C8AD6D636D') { throw "KVMem RDNA3 test-gating patch SHA256 mismatch: $KvmemPatchHash" }
+    Invoke-Checked $Git @('-C', $Kvmem, 'apply', '--check', $KvmemPatch)
+    Invoke-Checked $Git @('-C', $Kvmem, 'apply', $KvmemPatch)
+    Invoke-Checked $Git @('-C', $Kvmem, 'diff', '--check')
+    $KvmemPatchedFiles = @(& $Git -C $Kvmem diff --name-only)
+    if (Compare-Object $KvmemPatchedFiles @('backends/radiance/CMakeLists.txt')) { throw "Unexpected KVMem build patch inventory: $($KvmemPatchedFiles -join ', ')" }
+    & $Git -C $Kvmem status --short --branch | Set-Content -LiteralPath (Join-Path $StateDir 'kvmem-git-status-after-build-patch.txt') -Encoding utf8
     if (-not $Offline) {
         $Prepare = Join-Path $Kvmem 'backends\radiance\tools\prepare_native.py'
         Invoke-Checked $Python @($Prepare, '--destination', $Radiance)
@@ -144,7 +157,8 @@ try {
         "-DKVMEM_RADIANCE_JSON_INCLUDE_DIR=$JsonPosix",
         "-DCMAKE_INSTALL_PREFIX=$BuildPosix/install", "-DRAD_DEFAULT_HOME=$BuildPosix/radiance_home"
     )
-    [ordered]@{ kvmem_commit = $KvmemHead; radiance_commit = $RadianceHead; group256_patch_sha256 = $PatchHash;
+    [ordered]@{ kvmem_commit = $KvmemHead; radiance_commit = $RadianceHead;
+        kvmem_build_patch_sha256 = $KvmemPatchHash; group256_patch_sha256 = $PatchHash;
         source_mode = $(if ($Offline) { 'pinned-offline-source-and-git-mirror' } else { 'online-pinned-prepare-native' });
         configure = @($CMake) + $CMakeArgs; targets = @('radiance-kvmem-server', 'llama_dense_fp8', 'libr3d', 'libr3diqr', 'r3di_iqr_gpu_test');
         rocm = $Rocm; rc = $Rc; split_patch_applied = $false; ornith_patch_applied = $false } |

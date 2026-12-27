@@ -1,0 +1,42 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+**********************
+Windows PowerShell transcript start
+Start time: 20261227172244
+Username: AAA电子藏品\dunai
+RunAs User: AAA电子藏品\dunai
+Configuration Name: 
+Machine: AAA电子藏品 (Microsoft Windows NT 10.0.26200.0)
+Host Application: <LOCAL_PATH> -NoProfile -ExecutionPolicy Bypass -Command $env:PATH="<LOCAL_PATH>"; & "<LOCAL_PATH>" -WorkRoot "<LOCAL_PATH>" -Rocm "<LOCAL_PATH>" -JsonInclude "<LOCAL_PATH>" -KvmemMirror "<LOCAL_PATH>" -RadianceArchive "<LOCAL_PATH>" -Jobs 8
+Process ID: 9820
+PSVersion: 5.1.26100.8457
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.8457
+BuildVersion: 10.0.26100.8457
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.47
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+> <LOCAL_PATH> clone --no-local <LOCAL_PATH> <LOCAL_PATH>
+
+> <LOCAL_PATH> -C <LOCAL_PATH> checkout --detach ecfcc82f75348f453982a21352397e2d39c45a25
+
+> <LOCAL_PATH> <LOCAL_PATH> baseline --source <LOCAL_PATH> --expected-csv <LOCAL_PATH> --out <LOCAL_PATH>
+
+> <LOCAL_PATH> -C <LOCAL_PATH> apply --check <LOCAL_PATH>
+
+> <LOCAL_PATH> -C <LOCAL_PATH> apply <LOCAL_PATH>
+
+> <LOCAL_PATH> <LOCAL_PATH> patched --source <LOCAL_PATH> --expected-csv <LOCAL_PATH> --out <LOCAL_PATH>
+
+> <LOCAL_PATH> -S <LOCAL_PATH> -B <LOCAL_PATH> -G Ninja -DCMAKE_MAKE_PROGRAM=<LOCAL_PATH> -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=<LOCAL_PATH> -DCMAKE_CXX_COMPILER=<LOCAL_PATH> -DCMAKE_HIP_COMPILER=<LOCAL_PATH> -DCMAKE_RC_COMPILER=<LOCAL_PATH> Files (x86)\Windows Kits\10\bin\10.0.26100.0\\x64\rc.exe -DCMAKE_HIP_ARCHITECTURES=gfx1101 -DCMAKE_HIP_PLATFORM=amd -DCMAKE_HIP_COMPILER_ROCM_ROOT=<LOCAL_PATH> -DCMAKE_HIP_FLAGS=--rocm-path="<LOCAL_PATH>" --rocm-device-lib-path="<LOCAL_PATH>" -DRAD_GPU_TARGETS=gfx1101 -DRAD_HIPCC=<LOCAL_PATH> -DRAD_HIP_RUNTIME=<LOCAL_PATH> -DRAD_WITH_HIP=ON -DRAD_CORE_GENERIC_GPU_TARGETS=OFF -DRAD_WITH_FFMPEG=OFF -DRAD_BUILD_TESTS=ON -DR3D_QUALIFY_QWEN_IQR=ON -DRAD_KVMEM_SOURCE_DIR=<LOCAL_PATH> -DKVMEM_RADIANCE_JSON_INCLUDE_DIR=<LOCAL_PATH> -DCMAKE_INSTALL_PREFIX=<LOCAL_PATH> -DRAD_DEFAULT_HOME=<LOCAL_PATH>
+
+PS>TerminatingError(): "<LOCAL_PATH> exited with code 1"
+**********************
+Windows PowerShell transcript end
+End time: 20261227172311
+**********************

@@ -55,11 +55,13 @@ powershell -ExecutionPolicy Bypass -File scripts/Build-MiniCPM.ps1 `
 
 脚本执行以下动作：
 
-1. 固定 KVMem 到 `ecfcc82f75348f453982a21352397e2d39c45a25`。
+1. 固定 KVMem 到 `ecfcc82f75348f453982a21352397e2d39c45a25`，记录独立克隆的 HEAD 与 clean 状态，再应用单独的 `kvmem-rdna3-libr4d-test-gating.patch`。
 2. 用其 `prepare_native.py` 获取 Radiance `ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7` 和五个有序基础补丁。
 3. 校验基础源码 1860 文件的聚合 SHA256：`189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37`。
 4. 只应用 `patches/minicpm5-iq8r-group256-rdna3.patch`。baseline 不应用 split-KV 或 Ornith 候选补丁。
 5. 核对 Group256 修改后的源码文件哈希，再从空 build 目录编译服务、架构插件、内核和回归程序。
+
+KVMem 构建兼容补丁只把两项 `$<TARGET_FILE:libr4d>` 测试注册放进 `if(TARGET libr4d)`：RDNA4 构建仍保留测试，gfx1101／RDNA3 跳过这两项，其余测试不关闭。它不改变 KVMem 运行时、Radiance 源码或 Group256 数值内核，是固定 KVMem 提交在 gfx1101 上完成 CMake 配置的最小改动。
 
 若本机代理使 Git 的 schannel／CA 校验无法完成，不要关闭证书校验。可显式使用已通过相同身份校验的离线源：
 
@@ -114,7 +116,7 @@ python scripts/Run-MiniCPMValidation.py `
 
 ```powershell
 python scripts/Verify-Hashes.py `
-  --source "$Work\src\radiance-native" --build "$Work\build" `
+  --source "$Work\src\radiance-native" --kvmem "$Work\src\kvmem" --build "$Work\build" `
   --iq8r-model $Iq8r --bf16-model $Bf16 `
   --out "$Work\results\hash-verification.json"
 ```

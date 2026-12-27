@@ -1,0 +1,9 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+<LOCAL_PATH> : Cannot bind argument to parameter 'Path' because it is
+ null.
+At line:1 char:102
++ ... $env:PATH"; & "<LOCAL_PATH> ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidData: (:) [Build-MiniCPM.ps1], ParameterBindingValidationException
+    + FullyQualifiedErrorId : ParameterArgumentValidationErrorNullNotAllowed,Build-MiniCPM.ps1
+ 

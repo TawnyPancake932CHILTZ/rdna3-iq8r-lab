@@ -1,0 +1,12 @@
+{
+  "mode": "baseline",
+  "source": "<LOCAL_PATH>",
+  "files": 1860,
+  "root_manifest_sha256": "189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37",
+  "git_metadata": false,
+  "exact_path_size_sha256_inventory": true,
+  "unexpected_files": [],
+  "forbidden_artifacts": [],
+  "passed": true,
+  "failures": []
+}

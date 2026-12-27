@@ -19,6 +19,6 @@ evidence/**/original/
 build/
 dist/
 results/
-cleanroom/
+/cleanroom/
 .DS_Store
 Thumbs.db

@@ -1,0 +1,28 @@
+{
+  "attempt": 5,
+  "result": "failed_during_cmake_configure",
+  "source_mode": "pinned-offline-source-and-independent-no-local-git-clone",
+  "kvmem": {
+    "head": "ecfcc82f75348f453982a21352397e2d39c45a25",
+    "status_short_branch": "## HEAD (no branch)",
+    "porcelain_clean": true,
+    "shallow_repository": true
+  },
+  "radiance": {
+    "revision": "ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7",
+    "baseline_files": 1860,
+    "baseline_root_manifest_sha256": "189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37",
+    "group256_patch_applied": true,
+    "group256_patched_files_verified": true
+  },
+  "observed_failure": {
+    "configure_exit_code": 1,
+    "build_ninja_generated": false,
+    "transcript_error": "cmake.exe exited with code 1",
+    "native_stderr_preserved": false,
+    "root_cause_status": "not established from attempt-005 evidence"
+  },
+  "correction": "The earlier unknown-target interpretation was secondary and is not treated as the primary failure. CMake configure did not complete. Attempt 006 normalizes CMake path arguments and records native stdout/stderr for every command.",
+  "online_source_path_verified": false,
+  "offline_source_path_verified_end_to_end": false
+}

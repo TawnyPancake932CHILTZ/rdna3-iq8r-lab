@@ -1,0 +1,30 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.47
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+> <LOCAL_PATH> init <LOCAL_PATH>
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in <LOCAL_PATH>
+> <LOCAL_PATH> -C <LOCAL_PATH> remote add origin https://github.com/kvmem/kvmem.git
+> <LOCAL_PATH> -C <LOCAL_PATH> fetch --depth=1 origin ecfcc82f75348f453982a21352397e2d39c45a25
+fatal: unable to access 'https://github.com/kvmem/kvmem.git/': schannel: next InitializeSecurityContext failed: CRYPT_E_NO_REVOCATION_CHECK (0x80092012) - ���N���ܟo���z��{�C�ĳ��N��
+<LOCAL_PATH> exited with code 128
+At <LOCAL_PATH> char:32
++ ... TEXITCODE -ne 0) { throw "$FilePath exited with code $LASTEXITCODE" }
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (<LOCAL_PATH> with code 128:String) [], RuntimeException
+    + FullyQualifiedErrorId : <LOCAL_PATH> exited with code 128
+ 

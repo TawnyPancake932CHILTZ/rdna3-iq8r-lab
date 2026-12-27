@@ -1,0 +1,24 @@
+{
+  "attempt": 6,
+  "result": "failed_during_cmake_generate",
+  "confirmed_error": [
+    "CMakeLists.txt:148 add_test: No target libr4d",
+    "CMakeLists.txt:157 add_test: No target libr4d",
+    "CMake Generate step failed. Build files cannot be regenerated correctly."
+  ],
+  "observed_configuration": {
+    "gpu_target": "gfx1101",
+    "hip_compiler_identified": "Clang 24.0.0",
+    "libr4d_built": false,
+    "libr4d_reason": "RDNA4 gfx12xx only; gfx1101 build does not create the target",
+    "target_file_libr4d_occurrences_in_fixed_kvmem": 2
+  },
+  "fix": {
+    "patch": "patches/kvmem-rdna3-libr4d-test-gating.patch",
+    "sha256": "F53D3DFFA99F09297AFDF913264060F094B356C4B169475898BBF4C8AD6D636D",
+    "scope": "Gate only the two add_test registrations and their set_tests_properties calls with if(TARGET libr4d). No runtime, Radiance, Group256, or other test changes."
+  },
+  "next_attempt": 7,
+  "online_source_path_verified": false,
+  "offline_source_path_verified_end_to_end": false
+}

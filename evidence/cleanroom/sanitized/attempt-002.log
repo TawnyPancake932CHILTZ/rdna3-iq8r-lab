@@ -1,0 +1,15 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+Could not start Developer PowerShell using the script path.
+Attempting to launch from the latest Visual Studio installation.
+Could not start Developer PowerShell from the latest Visual Studio installation.
+
+Invoke-Expression : The term '\Microsoft Visual Studio\Installer\vswhere.exe' is not recognized as the name of a cmdlet
+, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that th
+e path is correct and try again.
+At <LOCAL_PATH> Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\Launch-VsDevShell.ps1:99 char:5
++     Invoke-Expression $expression | ConvertFrom-Json
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (\Microsoft Visu...ler\vswhere.exe:String) [Invoke-Expression], CommandN 
+   otFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException,Microsoft.PowerShell.Commands.InvokeExpressionCommand
+ 

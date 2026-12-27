@@ -1,0 +1,4 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+SHA256 over UTF-8 lines: relative_posix_path + NUL + file_sha256 + LF
+Files: 1860
+ROOT_MANIFEST_SHA256=189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "name": "replace-me",
+  "baseline_eligible": false,
+  "model_path": "D:\\models\\replace-me.rad",
+  "expected_sha256": "REPLACE_WITH_FULL_SHA256",
+  "context": 8192,
+  "kvmem_budget": 512,
+  "kvmem_gen_reserve": 512,
+  "kvmem_host_mib": 2048,
+  "prefill": 256,
+  "kv_dtype": "bf16",
+  "state_dtype": "f32",
+  "concurrency": 1,
+  "placement": "all_vram",
+  "temperature": 0,
+  "top_p": 1,
+  "seed": 12345,
+  "enable_thinking": false,
+  "expected_result": "Describe the exact supported or blocked result before running."
+}

@@ -1,0 +1,250 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+--- a/state/source/gdn-had-group256-before/work/src-candidate/libr3d/r3dh_gdn_recurrent_update.hip
++++ b/state/source/gdn-had-group256-current-unbuilt/work/src-candidate/libr3d/r3dh_gdn_recurrent_update.hip
+@@ -225,6 +225,9 @@
+   const int* cidx; int64_t ci_stride;        // conv state slot per sequence; negative is padding
+   unsigned int* ctr;                      // one arrival counter per (sequence, key head)
+ };
++// NORM 4's arrival counters, one per (sequence, pair of value heads), are the same block's from
++// here on: the key heads' take the entries below it. Ported from libr4d's NORM 4 group256 path.
++constexpr unsigned kRuPairCtr = 2048;
+ // Max tokens per sequence for the folded convolution (preloaded into registers, static indices).
+ #define RU_CVT 8
+ 
+@@ -795,6 +798,56 @@
+     }
+   }
+ 
++  // NORM 4: had_quant_act_i8g's codes at IQ8R's group, one scale per 256 columns of `o`: two value
++  // heads' rows. A workgroup owns one head, so the second of a pair to arrive quantises both heads'
++  // rows for every token of the sequence, from the stored bf16 `o`: each head's 128 values through
++  // r3di_hadamard in one wave (wave 0 the even head, wave 1 the odd), the amax over the pair, then
++  // amax / 127 and round-to-nearest-even. The arrival protocol and arithmetic are ported from
++  // libr4d's NORM 4 path: stores are visible device-wide before arrival, and the completing
++  // workgroup resets the counter and acquires its partner's rows.
++  if constexpr (NORM == 4) {
++    if (oq) {
++      __shared__ unsigned int s_pair;
++      __threadfence();
++      __syncthreads();
++      unsigned int* const pc = cv.ctr + kRuPairCtr + (size_t)n * (H / 2) + (hv >> 1);
++      if (tid == 0)
++        s_pair = __hip_atomic_fetch_add(pc, 1u, __ATOMIC_ACQ_REL, __HIP_MEMORY_SCOPE_AGENT);
++      __syncthreads();
++      if (s_pair == 1u) {
++        if (tid == 0) __hip_atomic_store(pc, 0u, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++        __threadfence();
++        const int hp = hv & ~1, pw = tid >> 5, pl = tid & 31;
++        for (int t = 0; t < T; ++t) {
++          const int tok = bos + t;
++          float rv[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
++          if (tid < 64) {
++            const unsigned short* src = o + ((size_t)tok * H + hp + pw) * RU_V + 4 * pl;
++#pragma unroll
++            for (int j = 0; j < 4; ++j) rv[j] = bf16_to_f32(src[j]);
++            r3di_hadamard(rv, pl);
++            float m = fmaxf(fmaxf(fabsf(rv[0]), fabsf(rv[1])), fmaxf(fabsf(rv[2]), fabsf(rv[3])));
++            for (int sh = 16; sh; sh >>= 1) m = fmaxf(m, __shfl_xor(m, sh, 32));
++            if (pl == 0) wsum[pw] = m;
++          }
++          __syncthreads();
++          if (tid < 64) {
++            const float m = fmaxf(wsum[0], wsum[1]);
++            const float qs = m > 0.0f ? m * (1.0f / 127.0f) : 1.0f;
++            if (tid == 0) os[(size_t)tok * os_ld + (hp >> 1)] = qs;
++            const float inv = 1.0f / qs;
++            uint32_t pk = 0;
++#pragma unroll
++            for (int j = 0; j < 4; ++j)
++              pk |= ((uint32_t)(int)rintf(fminf(fmaxf(rv[j] * inv, -127.0f), 127.0f)) & 0xFFu) << (8 * j);
++            *(uint32_t*)(oq + (size_t)tok * oq_pitch + (size_t)(hp + pw) * RU_V + 4 * pl) = pk;
++          }
++          __syncthreads();             // wsum is reused by the next token
++        }
++      }
++    }
++  }
++
+   if constexpr (CV) {
+     // The last arriving reader rewrites the key head's q and k channels. The count was taken
+     // before the token loop, hiding its latency.
+@@ -999,6 +1052,7 @@
+ // sharing a block must not overlap: different streams get different blocks, and launches on one
+ // stream sharing an output are ordered by their dependency.
+ constexpr unsigned kMaxConvCtr = 4096;
++static_assert(kRuPairCtr * 2 == kMaxConvCtr, "the pairs' counters are the block's upper half");
+ 
+ // The blocks live as long as their output's memory: the core reports each device range it frees
+ // (rad_plugin_freed below), and the blocks of outputs inside it go, since nothing launched against
+@@ -1048,7 +1102,8 @@
+ 
+ // The recurrent update with gdn_conv_update folded in, decode shape only (bf16 a/b, fused row
+ // norm, one workgroup per (sequence, value head)). State contract, non-temporal choice and
+-// factor-block bounds are as in ru_update_launch.
++// factor-block bounds are as in ru_update_launch. `oq_i8`: E4M3 (0), int8 (1), rotated int8 (2),
++// or rotated int8 with one scale per two value heads (3).
+ static int ru_conv_recurrent_launch(const RuConv& cv, const void* a, const void* b, int64_t ab_stride,
+                                     const void* A_log, const void* dt_bias, void* state,
+                                     int64_t st_slot, int64_t st_head, void* o, void* oq, void* os,
+@@ -1065,7 +1120,10 @@
+   const bool nt = flood <= (int64_t)RU_NT_MB * 1024 * 1024;
+   const dim3 grid(N, H, 1), blk(RU_V * 2);
+ #define RC_LAUNCH(NTC, ANCC, SDTC)                                                            \
+-  do { if (oq_i8 == 2) RC_LAUNCH_NM(3, NTC, ANCC, SDTC); else if (oq_i8) RC_LAUNCH_NM(2, NTC, ANCC, SDTC); else RC_LAUNCH_NM(1, NTC, ANCC, SDTC); }    \
++  do { if (oq_i8 == 3) RC_LAUNCH_NM(4, NTC, ANCC, SDTC);                                      \
++       else if (oq_i8 == 2) RC_LAUNCH_NM(3, NTC, ANCC, SDTC);                                 \
++       else if (oq_i8) RC_LAUNCH_NM(2, NTC, ANCC, SDTC);                                      \
++       else RC_LAUNCH_NM(1, NTC, ANCC, SDTC); }                                               \
+   while (0)
+ #define RC_LAUNCH_NM(NM, NTC, ANCC, SDTC)                                                     \
+   hipLaunchKernelGGL((r3dh_gdn_recurrent_update_kernel<1, NM, 1, NTC, ANCC, 0, SDTC, 1>),       \
+@@ -1237,7 +1295,6 @@
+         return R3DH_NO(RAD_E_INVAL);
+     if ((oq != nullptr) != (os != nullptr)) return R3DH_NO(RAD_E_INVAL);
+     if (had && (!oq || oq->dtype != RAD_I8)) return R3DH_NO(RAD_E_INVAL);
+-    if (had && r3dh_geti_or(a,"group",128)!=128) return R3DH_NO(RAD_E_UNSUPPORTED);
+     if (x->rank != 2 || cst->rank != 3 || o->rank != 3 || ta->rank != 2 || tb->rank != 2)
+         return R3DH_NO(RAD_E_SHAPE);
+     if (state->rank < 2 || sidx->rank < 1 || cidx->rank < 1) return R3DH_NO(RAD_E_SHAPE);
+@@ -1261,6 +1318,14 @@
+     const long long nhv = r3dh_geti_or(a, "n_head_v", 0);
+     if (nhv > 0 && nhv != H) return R3DH_NO(RAD_E_SHAPE);
+     if ((long long)N * Hg > (long long)kMaxConvCtr) return R3DH_NO(RAD_E_SHAPE);
++    /* `group` 256 (the `_had` op alone): one scale per two value heads, whose arrival counters
++     * share the block with the key heads'. */
++    const long long qgrp = r3dh_geti_or(a, "group", RU_V);
++    const bool wide = had && qgrp == 2 * RU_V;
++    if (had && qgrp != RU_V && !wide) return R3DH_NO(RAD_E_UNSUPPORTED);
++    if (wide && (H % 2 || (long long)N * Hg > (long long)kRuPairCtr ||
++                 (long long)N * (H / 2) > (long long)kRuPairCtr))
++        return R3DH_NO(RAD_E_SHAPE);
+ 
+     const long long xpitch = r3dh_row_pitch(x);
+     if (xpitch < 0) return R3DH_NO(RAD_E_STRIDE);
+@@ -1314,7 +1379,7 @@
+         os ? (int64_t)r3dh_row_pitch(os) : 0, cu->data, sidx->data, (int64_t)sidx->stride[0],
+         nacc ? nacc->data : nullptr, z->data, (int64_t)z_row, nw->data, neps, nact, N, (int)H,
+         (int)Hg, scale, thr, state->dtype == RAD_F16 ? 1 : 0, s,
+-        had ? 2 : oq && oq->dtype == RAD_I8 ? 1 : 0, anc != 0);
++        wide ? 3 : had ? 2 : oq && oq->dtype == RAD_I8 ? 1 : 0, anc != 0);
+ }
+ 
+ extern "C" int r3dh_rad_gdn_conv_recurrent_update(const RadArgs* a, RadStream s) {
+--- a/state/source/gdn-had-group256-before/work/src-candidate/libr3d/r3d_rows.cpp
++++ b/state/source/gdn-had-group256-current-unbuilt/work/src-candidate/libr3d/r3d_rows.cpp
+@@ -2464,7 +2464,7 @@
+   nullptr, nullptr },
+ 
+ { "gdn_conv_recurrent_update_had_k128_v128", "gdn_conv_recurrent_update_had", "gdn",
+-  "Fused recurrent output and Hadamard int8 quantization", "128-wide group", "BF16 round trip before FWHT",
++  "Fused recurrent output and Hadamard int8 quantization", "128- or 256-wide scale group", "BF16 round trip before FWHT128 per head",
+   RAD_DOMAIN_DEVICE, 60, ROW(cGdnConvRecurrent), NOTUNE,
+   nullptr, nullptr, r3dh_rad_gdn_conv_recurrent_update_had },
+ { "gdn_conv_recurrent_update_k128_v128", "gdn_conv_recurrent_update", "gdn",
+--- a/state/source/gdn-had-group256-before/work/src-candidate/libr3d/r3d_rows_qualification.cpp
++++ b/state/source/gdn-had-group256-current-unbuilt/work/src-candidate/libr3d/r3d_rows_qualification.cpp
+@@ -1924,7 +1924,7 @@
+   nullptr, nullptr, nullptr,
+   nullptr, nullptr },
+ { "gdn_conv_recurrent_update_had_k128_v128", "gdn_conv_recurrent_update_had", "gdn",
+-  "Fused recurrent output and Hadamard int8 quantization", "128-wide group", "BF16 round trip before FWHT",
++  "Fused recurrent output and Hadamard int8 quantization", "128- or 256-wide scale group", "BF16 round trip before FWHT128 per head",
+   RAD_DOMAIN_DEVICE, 60, ROW(cGdnConvRecurrent), NOTUNE,
+   nullptr, nullptr, r3dh_rad_gdn_conv_recurrent_update_had },
+ { "gdn_conv_recurrent_update_k128_v128", "gdn_conv_recurrent_update", "gdn",
+--- a/state/source/gdn-had-group256-before/work/src-candidate/libr3diqr/fusion_gpu_test.inc
++++ b/state/source/gdn-had-group256-current-unbuilt/work/src-candidate/libr3diqr/fusion_gpu_test.inc
+@@ -61,14 +61,15 @@
+     printf("PASS fused gate B%d M%d N%d K%d sigmoid%d optional%d exact bytes, pitch, streams, graph\n",bits,m,n,k,sigmoid,has_y);
+ }
+ 
+-void fusion_gdn_test(Api& api,HMODULE dll,int m,bool anchor) {
++void fusion_gdn_test(Api& api,HMODULE dll,int m,bool anchor,int group=128) {
+     constexpr int H=4,Hg=2,K=128,V=128,C=2*Hg*K+H*V,SL=10,COLS=8;
++    req((group==128||group==256)&&H*V%group==0,"invalid GDN test group");
+     Dev d;
+     auto random_bf=[](int n){std::vector<uint16_t> v(n);for(auto& z:v)z=bf(((int)(rng()%257)-128)/256.0f);return v;};
+     auto in=random_bf(m*(C+H*V)),ab=random_bf(m*H*2),cw=random_bf(C*4),cs=random_bf(C*SL);
+     std::vector<float> state(COLS*H*V*K,0.0f),alog(H,-2.0f),dtb(H,-1.0f),nw(V,1.0f);
+     std::vector<uint16_t> out(m*H*V+64,0x7fc1);
+-    std::vector<int8_t> codes(m*H*V+64,107);std::vector<float> scales(m*H+64,-9.0f);
++    std::vector<int8_t> codes(m*H*V+64,107);std::vector<float> scales(m*(H*V/group)+64,-9.0f);
+     int ci=0,na=1,cu[2]={0,m},si[COLS];for(int i=0;i<COLS;++i)si[i]=i;
+     auto dx=(uint16_t*)d.put(in.size()*2,in.data()),da=(uint16_t*)d.put(ab.size()*2,ab.data());
+     auto x=tensor(dx,RAD_BF16,{m,C});x.stride[0]=C+H*V;
+@@ -82,32 +83,62 @@
+     t[0][10]=tensor(d.put(sizeof(si),si),RAD_I32,{1,COLS});t[0][11]=tensor(d.put(4,&na),RAD_I32,{1});
+     t[0][12]=tensor(d.put(sizeof(cu),cu),RAD_I32,{2});t[0][13]=z;t[0][14]=tensor(d.put(V*4,nw.data()),RAD_F32,{V});
+     std::copy(t[0],t[0]+18,t[1]);
+-    RadParam p[]={RAD_INT("q_len",8),RAD_INT("head_k",K),RAD_INT("head_v",V),RAD_INT("conv_width",4),RAD_INT("n_head_v",H),RAD_F64("scale",.088388),RAD_F64("eps",1e-6),RAD_STR("act","silu"),RAD_STR("state_form",anchor?"anchor":"per_candidate")};
++    std::vector<RadParam> p={RAD_INT("q_len",8),RAD_INT("head_k",K),RAD_INT("head_v",V),RAD_INT("conv_width",4),RAD_INT("n_head_v",H),RAD_F64("scale",.088388),RAD_F64("eps",1e-6),RAD_STR("act","silu"),RAD_STR("state_form",anchor?"anchor":"per_candidate")};
++    if(group!=128)p.push_back(RAD_INT("group",group));
+     RadArgs args[2]{};
+     for(int i=0;i<2;++i){
+         t[i][3]=tensor(d.put(cs.size()*2,cs.data()),RAD_BF16,{1,C,SL});t[i][9]=tensor(d.put(state.size()*4,state.data()),RAD_F32,{COLS,H,V,K});
+         t[i][15]=tensor(d.put(out.size()*2,out.data()),RAD_BF16,{m,H,V});
+-        t[i][16]=tensor(d.put(codes.size(),codes.data()),RAD_I8,{m,H*V});t[i][17]=tensor(d.put(scales.size()*4,scales.data()),RAD_F32,{m,H});
+-        args[i].t=t[i];args[i].n_t=18;args[i].p=p;args[i].n_p=sizeof(p)/sizeof(p[0]);
++        t[i][16]=tensor(d.put(codes.size(),codes.data()),RAD_I8,{m,H*V});t[i][17]=tensor(d.put(scales.size()*4,scales.data()),RAD_F32,{m,H*V/group});
++        args[i].t=t[i];args[i].n_t=18;args[i].p=p.data();args[i].n_p=p.size();
+     }
+     auto plain=sym<RadLaunchFn>(dll,"r3dh_rad_gdn_conv_recurrent_update"),fused=sym<RadLaunchFn>(dll,"r3dh_rad_gdn_conv_recurrent_update_had");
++    if(group==256){
++        p.back().ival=512;
++        req(fused(&args[1],nullptr)==RAD_E_UNSUPPORTED,"GDN accepted unsupported group512");
++        p.back().ival=group;
++    }
++    double fp64_max_scale_abs=0;int fp64_max_code_delta=0;
+     hipStream_t stream;hc(hipStreamCreateWithFlags(&stream,hipStreamNonBlocking));
+     for(int step=0;step<4;++step){
+         args[0].n_t=16;rc(plain(&args[0],(RadStream)stream),"GDN reference");
+         RadTensor qt[]={tensor(t[0][15].data,RAD_BF16,{m,H*V}),t[0][16],t[0][17]};
+-        RadParam qp[]={RAD_INT("M",m),RAD_INT("n",H*V),RAD_INT("group",128),RAD_STR("dtype","bf16")};
++        RadParam qp[]={RAD_INT("M",m),RAD_INT("n",H*V),RAD_INT("group",group),RAD_STR("dtype","bf16")};
+         RadArgs qa{};qa.t=qt;qa.n_t=3;qa.p=qp;qa.n_p=4;rc(api.quant(&qa,(RadStream)stream),"GDN reference quant");
+         rc(fused(&args[1],(RadStream)stream),"GDN fused");hc(hipStreamSynchronize(stream));
+         for(int slot:{3,9,15,16,17}){
+             size_t bytes=slot==3?cs.size()*2:slot==9?state.size()*4:slot==15?out.size()*2:slot==16?codes.size():scales.size()*4;
+             std::vector<uint8_t> l(bytes),r(bytes);hc(hipMemcpy(l.data(),t[0][slot].data,bytes,hipMemcpyDeviceToHost));hc(hipMemcpy(r.data(),t[1][slot].data,bytes,hipMemcpyDeviceToHost));
+-            if(l!=r)printf("GDN mismatch M%d anchor%d slot%d step%d\n",m,anchor,slot,step);
++            if(l!=r)printf("GDN mismatch M%d anchor%d group%d slot%d step%d\n",m,anchor,group,slot,step);
+             req(l==r,"fused GDN differs from reference bytes/state/guards");
++        }
++        // Independent FP64 Hadamard + amax + int8 oracle. It reads the unfused BF16 output,
++        // never the device quantiser; exact fused/unfused bytes above cover state and guards.
++        std::vector<uint16_t> ho(m*H*V);std::vector<int8_t> hq(m*H*V);std::vector<float> hs(m*(H*V/group));
++        hc(hipMemcpy(ho.data(),t[0][15].data,ho.size()*2,hipMemcpyDeviceToHost));
++        hc(hipMemcpy(hq.data(),t[1][16].data,hq.size(),hipMemcpyDeviceToHost));
++        hc(hipMemcpy(hs.data(),t[1][17].data,hs.size()*4,hipMemcpyDeviceToHost));
++        for(int tok=0;tok<m;++tok)for(int g=0;g<H*V/group;++g){
++            double v[256],mx=0;
++            for(int j=0;j<group;++j)v[j]=fl(ho[(size_t)tok*H*V+g*group+j]);
++            for(int base=0;base<group;base+=128)for(int width=1;width<128;width<<=1)
++                for(int j=0;j<128;++j)if(!(j&width)){double a=v[base+j],b=v[base+j+width];v[base+j]=a+b;v[base+j+width]=a-b;}
++            for(int j=0;j<group;++j)mx=std::max(mx,std::abs(v[j]));
++            const double qs=mx>0?mx*(1.0/127.0):1.0;
++            const int si=tok*(H*V/group)+g;
++            fp64_max_scale_abs=std::max(fp64_max_scale_abs,std::abs((double)hs[si]-qs));
++            req(std::isfinite(hs[si])&&std::abs((double)hs[si]-qs)<=2e-5+.003*qs,"GDN FP64 scale mismatch");
++            for(int j=0;j<group;++j){
++                const int want=(int)std::clamp(std::nearbyint(v[j]/qs),-127.0,127.0);
++                const int delta=std::abs((int)hq[(size_t)tok*H*V+g*group+j]-want);
++                fp64_max_code_delta=std::max(fp64_max_code_delta,delta);
++                req(delta<=1,"GDN FP64 code mismatch");
++            }
+         }
+     }
+     hc(hipStreamDestroy(stream));
+     for(int i=0;i<2;++i)sym<void(*)(const void*,int64_t)>(dll,"rad_plugin_freed")(t[i][15].data,out.size()*2);
+-    printf("PASS fused GDN M%d anchor%d exact output/codes/scales/state/conv, four steps\n",m,anchor);
++    printf("PASS fused GDN M%d anchor%d group%d exact output/codes/scales/state/conv, four steps; FP64 code_delta=%d scale_abs=%.8g\n",m,anchor,group,fp64_max_code_delta,fp64_max_scale_abs);
+ }
+ 
+ void fusion_tests(Api& api,HMODULE iqr,HMODULE r3d) {
+@@ -115,5 +146,5 @@
+     fusion_gated_test(api,iqr,1,512,5120,2,false,true);
+     fusion_gated_test(api,iqr,8,512,5120,3,false,true);
+     fusion_gated_test(api,iqr,1,4096,256,2,false,false);
+-    for(int m:{1,2,7,8})for(bool anchor:{false,true})fusion_gdn_test(api,r3d,m,anchor);
++    for(int group:{128,256})for(int m:{1,2,7,8})for(bool anchor:{false,true})fusion_gdn_test(api,r3d,m,anchor,group);
+ }

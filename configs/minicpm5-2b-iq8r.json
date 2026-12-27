@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "name": "minicpm5-2b-iq8r",
+  "baseline_eligible": true,
+  "model_path": "",
+  "expected_sha256": "6048448B1FFBB29DF9ED44D5277CC00FC71DB686959CC67F678C203E4D1D80AC",
+  "expected_bytes": 3267162112,
+  "context": 8192,
+  "kvmem_budget": 512,
+  "kvmem_gen_reserve": 512,
+  "kvmem_host_mib": 2048,
+  "prefill": 256,
+  "kv_dtype": "bf16",
+  "state_dtype": "f32",
+  "concurrency": 1,
+  "placement": "all_vram",
+  "temperature": 0,
+  "top_p": 1,
+  "seed": 12345,
+  "enable_thinking": false
+}

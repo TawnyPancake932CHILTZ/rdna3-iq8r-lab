@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "pre-baseline",
+  "intended_tag_after_cleanroom": "v0.1-rdna3-iq8r-baseline",
+  "ai_assisted": true,
+  "maintenance": "may-not-be-maintained",
+  "radiance": {
+    "repository": "https://codeberg.org/StillDeadcode/radiance.git",
+    "commit": "ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7"
+  },
+  "kvmem": {
+    "repository": "https://github.com/kvmem/kvmem.git",
+    "commit": "ecfcc82f75348f453982a21352397e2d39c45a25"
+  },
+  "base_patch_sha256_ordered": [
+    "ec8b0ffaea5d3d415c8dc9fe22eee1cbe1c60354a8421620d306eea3d8b66eab",
+    "215460820375614c63b8d855f68846408fd8893c999cd56fa6ba73f8b766ba1a",
+    "2c916ea58a308b0a58f0eddbdb47f72e3b601c91cd5b9e42e2acdf4c98da3105",
+    "0947910936aefdb4314bec531cbaf096f663599a006d4d928d5d032a4c9f8342",
+    "80d7af39479a48ebbc700802a52a898f122e0fc12fe59e6127daf567db32b26d"
+  ],
+  "base_source": {
+    "files": 1860,
+    "aggregate_sha256": "189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37",
+    "algorithm": "SHA256 over sorted UTF-8 lines: relative_posix_path + NUL + uppercase_file_sha256 + LF"
+  },
+  "patches": {
+    "group256": {
+      "path": "patches/minicpm5-iq8r-group256-rdna3.patch",
+      "sha256": "BCD3BCB52AB17C577B08162D78B828C6E73845EC6A52FE11E6B19C37BD94AE2A",
+      "applied_to_baseline": true
+    },
+    "splitkv16": {
+      "path": "patches/minicpm5-attention-splitkv16-rdna3.patch",
+      "sha256": "BB8C114E9832A90ABFB803899A4AB5072122EB21AD2D40000F4949786A93DB7B",
+      "applied_to_baseline": false
+    }
+  },
+  "models": {
+    "iq8r": {"bytes": 3267162112, "sha256": "6048448B1FFBB29DF9ED44D5277CC00FC71DB686959CC67F678C203E4D1D80AC"},
+    "bf16": {"bytes": 5501632512, "sha256": "F3C69DDA8A22FD5D2007711800AF8D8C23CBC753B419BAA0832058A5184413A1"}
+  },
+  "historical_artifacts_not_release_binaries": {
+    "group256_libr3diqr_dll": "630C1714B77FEC4DFC0EB66F78BB85276B2C33B86B10E539D7576F753213164B",
+    "group256_test_exe": "B465B0EE9169F8299A2F452A0B5B0E17B6E4EC7040B663D7ABDD18F887ED69D4",
+    "server_exe": "71DB1994D42E9FFB7B7FB128B4298B237985D25531E6A73B1A552711B0C53CC9",
+    "split8_libr3d_dll": "BBB00C99BC9E3F2FC8EB10FCED36CDB40BEF3433CB469269E975706F2ECBDEDC",
+    "split16_libr3d_dll": "24E843402FC026054DBB55C30F83A3BD5CC91661ABF75446D97D555FB2FC58FA"
+  },
+  "build_environment": {"gpu_target": "gfx1101", "rocm_hip_sdk": "10.1.0", "hip": "7.16", "amd_clang": 24},
+  "ornith_wip": {
+    "eligible_for_baseline": false,
+    "unbuilt_full_diff_sha256": "8470B7FF4A7AD394FE42E8D26816EB3CB1AAF48B76A14085FACF994188645370",
+    "one_line_entry_fix_diff_sha256": "B9638A6C1EF1C43D17EF4F1FBCCB2DE1A1116ABF58843F8450AF50198FC4CA05"
+  }
+}

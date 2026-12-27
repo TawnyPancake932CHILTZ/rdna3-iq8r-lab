@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-27",
+  "status": "experimental AI-assisted single-machine validation; no maintenance guarantee",
+  "scope": "Windows 11 / RX 7800 XT gfx1101 / MiniCPM5-2B-IQ8R; recorded configurations and test lengths only",
+  "source_patches": {
+    "group256": {
+      "path": "patches/minicpm5-iq8r-group256-rdna3.patch",
+      "sha256": "BCD3BCB52AB17C577B08162D78B828C6E73845EC6A52FE11E6B19C37BD94AE2A",
+      "files_changed": 13,
+      "insertions": 455,
+      "deletions": 145,
+      "validated_dll_sha256": "630C1714B77FEC4DFC0EB66F78BB85276B2C33B86B10E539D7576F753213164B",
+      "final_binary_regression": "IQR_GPU_QUALIFICATION_PASS",
+      "final_binary_real_model_checks": [
+        "deterministic short answer",
+        "continuous 128-token generation",
+        "4573-token KVMem spill/restore and marker recall in reasoning content"
+      ]
+    },
+    "attention_splitkv16": {
+      "path": "patches/minicpm5-attention-splitkv16-rdna3.patch",
+      "sha256": "BB8C114E9832A90ABFB803899A4AB5072122EB21AD2D40000F4949786A93DB7B",
+      "files_changed": 3,
+      "insertions": 12,
+      "deletions": 15,
+      "baseline_dll_sha256": "BBB00C99BC9E3F2FC8EB10FCED36CDB40BEF3433CB469269E975706F2ECBDEDC",
+      "candidate_dll_sha256": "24E843402FC026054DBB55C30F83A3BD5CC91661ABF75446D97D555FB2FC58FA",
+      "regression": {
+        "checked": 12,
+        "passed": 12,
+        "failed": 0,
+        "worst_rel_l2": 0.00002536,
+        "guarded_allocations": 12,
+        "out_of_bounds_writes": 0
+      }
+    }
+  },
+  "same_final_binary_attention_ab_decode_tokens_per_second": {
+    "short-32": { "baseline": 34.4206, "split16": 63.2143 },
+    "continuous-256": { "baseline": 11.7309, "split16": 58.4617 },
+    "context-512": { "baseline": 3.4966, "split16": 30.5627 },
+    "context-2048": { "baseline": 3.6011, "split16": 32.7016 },
+    "long-marker-4575": { "baseline": 3.7386, "split16": 38.3677 }
+  },
+  "long_marker_recall": {
+    "markers": ["ZEPHYR-731904", "COPPER-285163"],
+    "baseline_passed": true,
+    "split16_passed": true,
+    "quality_caveat": "Two outputs diverged due to floating-point evaluation order; manual review found them coherent. Broad quality equivalence is not established."
+  },
+  "kvmem_exact_prefix_restore": {
+    "frontier_tokens": 4605,
+    "followup_prompt_tokens": 4644,
+    "followup_cached_tokens": 4605,
+    "followup_new_prompt_tokens": 39,
+    "initial_ttft_ms": 8473.9576,
+    "followup_ttft_ms": 1242.4443,
+    "both_marker_checks_passed": true,
+    "condition": "Direct follow-up while the retained source snapshot was still available"
+  },
+  "pre_splitkv_bf16_iq8r_comparison": {
+    "context_tokens": 4575,
+    "bf16_decode_tokens_per_second": 3.028,
+    "iq8r_decode_tokens_per_second": 3.803,
+    "note": "Historical pre-splitKV bottleneck localization, not the final 16-split A/B. Two direct arithmetic errors were identical in BF16 and IQ8R and are not attributed to Group256 or quantization loss; other recorded functional checks passed."
+  },
+  "existing_console_thinking_switch": {
+    "introduced_by_these_patches": false,
+    "question": "37x46",
+    "off": { "reasoning_tokens": 0, "completion_tokens": 85, "decode_tokens_per_second": 54.3991, "answer": "1702" },
+    "on": { "reasoning_tokens": 155, "completion_tokens": 166, "decode_tokens_per_second": 56.28, "answer": "1702" },
+    "note": "Behavioral check only, not a performance comparison"
+  },
+  "limitations": [
+    "Small samples and selected prompts only",
+    "No claim for every RDNA3 GPU, IQ8R model, context length or concurrency configuration",
+    "No comprehensive model-quality or sustained-stability qualification",
+    "No binaries, model weights, private paths or raw local logs are published"
+  ]
+}

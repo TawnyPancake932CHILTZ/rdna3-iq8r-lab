@@ -1,0 +1,7 @@
+# Preserve byte-stable patches, manifests and scripts across Windows checkouts.
+* text=auto eol=lf
+
+# Patch context and historical evidence intentionally retain original whitespace.
+*.patch whitespace=-trailing-space,-blank-at-eof
+docs/** whitespace=-trailing-space,-blank-at-eof
+evidence/** whitespace=-trailing-space,-blank-at-eof

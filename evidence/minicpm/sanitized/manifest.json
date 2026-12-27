@@ -1,0 +1,8 @@
+{
+    "Name":  "round-004-final-binary-full-pass",
+    "CreatedUtc":  "2026-12-26T17:31:55.0889865Z",
+    "Source":  "work/src/radiance-v2-rdna3/libr3diqr",
+    "Baseline":  "baseline/src/radiance-v2-rdna3/libr3diqr",
+    "TestLogIncluded":  true,
+    "AssistedByAI":  true
+}

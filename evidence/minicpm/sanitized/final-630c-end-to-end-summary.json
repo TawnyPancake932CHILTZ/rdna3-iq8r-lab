@@ -1,0 +1,112 @@
+{
+  "plugin_sha256": "630C1714B77FEC4DFC0EB66F78BB85276B2C33B86B10E539D7576F753213164B",
+  "all_passed": true,
+  "tests": [
+    {
+      "test": "short",
+      "http": 200,
+      "wall_seconds": 1.495,
+      "finish_reason": "stop",
+      "content": "OK",
+      "reasoning_content": "First, I need to make sure that I only respond with \"OK\".\nNext, I have to ensure that I don't add any other words or explanations.\n",
+      "usage": {
+        "prompt_tokens": 23,
+        "completion_tokens": 36,
+        "total_tokens": 59,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 33
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 23,
+        "prompt_ms": 114.07249999999999,
+        "prompt_per_token_ms": 4.959673913043478,
+        "prompt_per_second": 201.62615880251596,
+        "predicted_n": 36,
+        "predicted_ms": 1370.3437,
+        "predicted_per_token_ms": 39.15267714285714,
+        "predicted_per_second": 25.541037624356576,
+        "ttft_ms": 121.5937,
+        "total_ms": 1491.9374
+      },
+      "response_file": "<LOCAL_PATH>",
+      "passed": true
+    },
+    {
+      "test": "continuous-128",
+      "http": 200,
+      "wall_seconds": 7.788,
+      "finish_reason": "length",
+      "content": "",
+      "reasoning_content": "Hmm, the user wants a detailed description of a quiet morning by a lake. This isn't just about listing features—it's about creating a sensory experience. I should focus on the stillness, the small details, and the feeling of peace. \n\nI can start with the light to set the tone, then move to the water, the surroundings, and finally the personal reflection. The key is to make it feel immersive, like stepping into that moment. \n\nMaybe I can use metaphors like \"liquid silver\" to make the water feel alive yet calm. Also, mentioning the breath of the morning and the quiet of the mind would help",
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 128,
+        "total_tokens": 149,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 128
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 21,
+        "prompt_ms": 76.5577,
+        "prompt_per_token_ms": 3.6456047619047616,
+        "prompt_per_second": 274.30291139885344,
+        "predicted_n": 128,
+        "predicted_ms": 7698.4586,
+        "predicted_per_token_ms": 60.6177842519685,
+        "predicted_per_second": 16.496808854697225,
+        "ttft_ms": 84.52239999999999,
+        "total_ms": 7782.981
+      },
+      "response_file": "<LOCAL_PATH>",
+      "passed": true
+    },
+    {
+      "test": "kvmem-long",
+      "http": 200,
+      "wall_seconds": 62.548,
+      "finish_reason": "length",
+      "content": "ARCHIVE_MARKER_START =",
+      "reasoning_content": "We are asked to read the archive and reply with the exact values of ARCHIVE_MARKER_START and ARCHIVE_MARKER_END, and nothing else.\n\nThe archive starts with:\nARCHIVE_MARKER_START = ZEPHYR-731904.\n\nAnd ends with:\nARCHIVE_MARKER_END = COPPER-285163.\n\nSo we need to output exactly those two values.\n",
+      "usage": {
+        "prompt_tokens": 4573,
+        "completion_tokens": 96,
+        "total_tokens": 4669,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 87
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 4573,
+        "prompt_ms": 13605.228299999999,
+        "prompt_per_token_ms": 2.9751209927837303,
+        "prompt_per_second": 336.12078380191537,
+        "predicted_n": 96,
+        "predicted_ms": 48923.7233,
+        "predicted_per_token_ms": 514.9865610526316,
+        "predicted_per_second": 1.9417982441250543,
+        "ttft_ms": 13613.431799999998,
+        "total_ms": 62537.155099999996
+      },
+      "response_file": "<LOCAL_PATH>",
+      "markers_recovered": {
+        "ZEPHYR-731904": true,
+        "COPPER-285163": true
+      },
+      "passed": true
+    }
+  ]
+}

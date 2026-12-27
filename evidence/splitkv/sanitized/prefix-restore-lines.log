@@ -1,0 +1,15 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+I req chatcmpl-062f395d5b32761dab419046 done from 127.0.0.1:3474 finish=stop prompt=4575 (cache 0) gen=31 reason=0 ttft=8.47s 38.5 tok/s 9.25s
+I KVMEM_SELECTION_SUMMARY session=1 rounds=18 spill=32 restore=3
+I KVMEM_SESSION_CACHE entries=0 logical_bytes=431466244 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=2 retired=0 records=1 reason=inserted
+I KVMEM_SESSION_PARK_READY session=1 entries=1 pending=0
+I KVMEM_CHECKPOINT_SELECT request=2 purpose=terminal frontier=4605 lcp=4605
+I KVMEM_SESSION_FORK source=1 branch=2 frontier=4605 immutable_payload_shared=1
+I KVMEM_PREFIX_RESTORE bytes=22020096 kv_staging_bytes=16777216 batches=2
+I KVMEM_PREFIX_RESUME request=2 session=2 frontier=4605 exact_prefix=1
+I req chatcmpl-141d51675f68d56075865b69 done from 127.0.0.1:12077 finish=stop prompt=4644 (cache 4605) gen=31 reason=0 ttft=1.24s 30.5 tok/s 2.22s
+I KVMEM_SELECTION_SUMMARY session=2 rounds=1 spill=0 restore=1
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=874626320 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=2 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=2 entries=1 pending=0

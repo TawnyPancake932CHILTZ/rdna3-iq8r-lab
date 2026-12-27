@@ -1,0 +1,10 @@
+{
+  "validated": true,
+  "initial_markers": true,
+  "followup_markers": true,
+  "cached_tokens": 4605,
+  "prefix_restore": true,
+  "exact_prefix_resume": true,
+  "split16_confirmed": false,
+  "scope": "Direct multi-turn history-prefix reuse; source not evicted between requests."
+}

@@ -1,0 +1,50 @@
+{
+  "captured_at": "2026-12-27T16:47:22.997264+08:00",
+  "status": "paused_before_rebuild",
+  "built_candidate": {
+    "build_log": {
+      "path": "logs/build-gdn-had-group256-candidate.log",
+      "length": 48904,
+      "mtime_ns": 1798360991508877100,
+      "sha256": "511D73BF4ADCC129DD2522A1C3EF69880BE192524D10D5020A887386C4C54ED7"
+    },
+    "build_result": "success",
+    "artifacts": "state/gdn-had-group256-candidate-build-artifacts.txt",
+    "source_snapshot": "state/source/gdn-had-group256-built",
+    "regression_log": {
+      "path": "logs/test-gdn-had-group256-iqr-fusion.log",
+      "length": 45070,
+      "mtime_ns": 1798361158360174200,
+      "sha256": "1B6A68775B2292135C6AFEEF88CDFB97BB5F0B05D53E1E20D56914111ED2D803"
+    },
+    "regression_result": "failed: all 8 original group128 GDN cases passed; first group256 case stopped in the unfused reference with RAD_E_UNSUPPORTED (-18), before fused group256 numerical comparison"
+  },
+  "current_source": {
+    "source_snapshot": "state/source/gdn-had-group256-current-unbuilt",
+    "full_diff": {
+      "path": "state/gdn-had-group256-current-unbuilt.diff",
+      "length": 16673,
+      "mtime_ns": 1798361242978474800,
+      "sha256": "8470B7FF4A7AD394FE42E8D26816EB3CB1AAF48B76A14085FACF994188645370"
+    },
+    "unbuilt_fix_diff": {
+      "path": "state/gdn-had-group256-unbuilt-fix.diff",
+      "length": 713,
+      "mtime_ns": 1798361242996286900,
+      "sha256": "B9638A6C1EF1C43D17EF4F1FBCCB2DE1A1116ABF58843F8450AF50198FC4CA05"
+    },
+    "change_after_last_build": "Limit the group admission rejection to the _had entry so the unfused reference retains its original behavior.",
+    "compiled": false,
+    "numerically_validated": false,
+    "model_validated": false
+  },
+  "not_run_after_this_source_change": [
+    "libr3d and test executable rebuild",
+    "complete IQR/GDN fusion regression",
+    "66 host attention contract checks",
+    "28 gqa6 and 14 gqa4 GPU attention regressions",
+    "controlled Ornith model generation",
+    "8-split versus 16-split A/B"
+  ],
+  "prepared_but_not_executed": "Prepare-Gdn256-Compat.py"
+}

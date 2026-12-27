@@ -1,0 +1,66 @@
+[
+  {
+    "case": "initial-long",
+    "http": 200,
+    "wall_seconds": 9.269,
+    "content": "ARCHIVE_MARKER_START = ZEPHYR-731904.\nARCHIVE_MARKER_END = COPPER-285163.",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 4575,
+      "completion_tokens": 31,
+      "total_tokens": 4606,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 0,
+      "prompt_n": 4575,
+      "prompt_ms": 8465.9438,
+      "prompt_per_token_ms": 1.8504795191256829,
+      "prompt_per_second": 540.4004689943725,
+      "predicted_n": 31,
+      "predicted_ms": 779.0801,
+      "predicted_per_token_ms": 25.969336666666667,
+      "predicted_per_second": 38.506951980932385,
+      "ttft_ms": 8473.9576,
+      "total_ms": 9253.037699999999
+    },
+    "long_markers_pass": true
+  },
+  {
+    "case": "direct-history-prefix-restore",
+    "http": 200,
+    "wall_seconds": 2.236,
+    "content": "ARCHIVE_MARKER_START = ZEPHYR-731904.\nARCHIVE_MARKER_END = COPPER-285163.",
+    "finish_reason": "stop",
+    "usage": {
+      "prompt_tokens": 4644,
+      "completion_tokens": 31,
+      "total_tokens": 4675,
+      "prompt_tokens_details": {
+        "cached_tokens": 4605
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "timings": {
+      "cache_n": 4605,
+      "prompt_n": 39,
+      "prompt_ms": 1230.5855999999999,
+      "prompt_per_token_ms": 31.55347692307692,
+      "prompt_per_second": 31.69222848048929,
+      "predicted_n": 31,
+      "predicted_ms": 985.0477999999999,
+      "predicted_per_token_ms": 32.83492666666667,
+      "predicted_per_second": 30.4553748559207,
+      "ttft_ms": 1242.4442999999999,
+      "total_ms": 2227.4921
+    },
+    "long_markers_pass": true
+  }
+]

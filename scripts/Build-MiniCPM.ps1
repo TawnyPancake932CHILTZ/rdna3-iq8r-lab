@@ -1,0 +1,118 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory=$true)][string]$WorkRoot,
+    [Parameter(Mandatory=$true)][string]$Rocm,
+    [Parameter(Mandatory=$true)][string]$JsonInclude,
+    [ValidateRange(1, 64)][int]$Jobs = 8
+)
+$ErrorActionPreference = 'Stop'
+$LabRoot = Split-Path -Parent $PSScriptRoot
+$WorkRoot = [System.IO.Path]::GetFullPath($WorkRoot)
+$Rocm = [System.IO.Path]::GetFullPath($Rocm)
+$JsonInclude = [System.IO.Path]::GetFullPath($JsonInclude)
+if ($WorkRoot -match '[^\x20-\x7E]' -or $WorkRoot -match '\s') { throw 'WorkRoot must be an ASCII path without whitespace.' }
+if (Test-Path -LiteralPath $WorkRoot) {
+    if (@(Get-ChildItem -LiteralPath $WorkRoot -Force).Count -ne 0) { throw "WorkRoot must not be reused: $WorkRoot" }
+} else {
+    New-Item -ItemType Directory -Path $WorkRoot | Out-Null
+}
+$LogDir = Join-Path $WorkRoot 'logs'
+$StateDir = Join-Path $WorkRoot 'state'
+New-Item -ItemType Directory -Path $LogDir, $StateDir | Out-Null
+Start-Transcript -LiteralPath (Join-Path $LogDir 'build-transcript.txt') | Out-Null
+function Invoke-Checked([string]$FilePath, [string[]]$CommandArgs) {
+    Write-Host ('> ' + $FilePath + ' ' + ($CommandArgs -join ' '))
+    & $FilePath @CommandArgs
+    if ($LASTEXITCODE -ne 0) { throw "$FilePath exited with code $LASTEXITCODE" }
+}
+try {
+    $Python = (Get-Command python -ErrorAction Stop).Source
+    foreach ($Variable in @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(RADIANCE_|KVMEM_|KV_DIAG_|ROCM|HIP_)' -or $_.Name -in @('CC', 'CXX', 'CMAKE_PREFIX_PATH') })) {
+        Remove-Item -LiteralPath ('Env:' + $Variable.Name)
+    }
+    $VSWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (-not (Get-Command rc.exe -ErrorAction SilentlyContinue)) {
+        if (-not (Test-Path -LiteralPath $VSWhere -PathType Leaf)) { throw 'rc.exe and vswhere.exe were not found. Install VS 2022 C++ Build Tools and the Windows SDK.' }
+        $VSRoot = (& $VSWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
+        if (-not $VSRoot) { throw 'No VS 2022 x64 C++ toolset installation was found.' }
+        $DevShell = Join-Path $VSRoot 'Common7\Tools\Launch-VsDevShell.ps1'
+        if (-not (Test-Path -LiteralPath $DevShell -PathType Leaf)) { throw "VS developer environment script missing: $DevShell" }
+        & $DevShell -Arch amd64 -HostArch amd64
+    }
+    $Rc = (Get-Command rc.exe -ErrorAction Stop).Source
+    $CMake = (Get-Command cmake -ErrorAction Stop).Source
+    $Ninja = (Get-Command ninja -ErrorAction Stop).Source
+    $Git = (Get-Command git -ErrorAction Stop).Source
+    $SourceDir = Join-Path $WorkRoot 'src'
+    $Kvmem = Join-Path $SourceDir 'kvmem'
+    $Radiance = Join-Path $SourceDir 'radiance-native'
+    New-Item -ItemType Directory -Path $SourceDir | Out-Null
+    Invoke-Checked $Git @('init', $Kvmem)
+    Invoke-Checked $Git @('-C', $Kvmem, 'remote', 'add', 'origin', 'https://github.com/kvmem/kvmem.git')
+    Invoke-Checked $Git @('-C', $Kvmem, 'fetch', '--depth=1', 'origin', 'ecfcc82f75348f453982a21352397e2d39c45a25')
+    Invoke-Checked $Git @('-C', $Kvmem, 'checkout', '--detach', 'FETCH_HEAD')
+    $KvmemHead = (& $Git -C $Kvmem rev-parse HEAD).Trim()
+    if ($KvmemHead -ne 'ecfcc82f75348f453982a21352397e2d39c45a25') { throw "Unexpected KVMem HEAD: $KvmemHead" }
+    $Prepare = Join-Path $Kvmem 'backends\radiance\tools\prepare_native.py'
+    Invoke-Checked $Python @($Prepare, '--destination', $Radiance)
+    $RadianceHead = (& $Git -C $Radiance rev-parse HEAD).Trim()
+    if ($RadianceHead -ne 'ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7') { throw "Unexpected Radiance HEAD: $RadianceHead" }
+    Invoke-Checked $Python @((Join-Path $PSScriptRoot 'SourceIdentity.py'), 'baseline', '--source', $Radiance, '--expected-csv', (Join-Path $LabRoot 'manifests\baseline-radiance-source-manifest.csv'), '--out', (Join-Path $StateDir 'baseline-source-verification.json'))
+    $Patch = Join-Path $LabRoot 'patches\minicpm5-iq8r-group256-rdna3.patch'
+    $PatchHash = (Get-FileHash -LiteralPath $Patch -Algorithm SHA256).Hash
+    if ($PatchHash -ne 'BCD3BCB52AB17C577B08162D78B828C6E73845EC6A52FE11E6B19C37BD94AE2A') { throw "Group256 patch SHA256 mismatch: $PatchHash" }
+    Invoke-Checked $Git @('-C', $Radiance, 'apply', '--check', $Patch)
+    Invoke-Checked $Git @('-C', $Radiance, 'apply', $Patch)
+    Invoke-Checked $Git @('-C', $Radiance, 'diff', '--check')
+    Invoke-Checked $Python @((Join-Path $PSScriptRoot 'SourceIdentity.py'), 'patched', '--source', $Radiance, '--expected-csv', (Join-Path $LabRoot 'manifests\group256-source-files-sha256.csv'), '--out', (Join-Path $StateDir 'group256-source-verification.json'))
+    $Changed = @(& $Git -C $Radiance diff --name-only | Sort-Object)
+    $ExpectedChanged = @(Select-String -LiteralPath $Patch -Pattern '^diff --git a/(.+?) b/' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object)
+    if (Compare-Object $Changed $ExpectedChanged) { throw "Patched file inventory differs. Actual: $($Changed -join ', ')" }
+    $SourceDiff = Join-Path $StateDir 'applied-group256.diff'
+    & $Git -C $Radiance diff --binary | Out-File -LiteralPath $SourceDiff -Encoding utf8
+    if ((Get-FileHash -LiteralPath $SourceDiff -Algorithm SHA256).Hash.Length -ne 64) { throw 'Could not hash applied source diff.' }
+
+    $Build = Join-Path $WorkRoot 'build'
+    if (Test-Path -LiteralPath $Build) { throw "Build directory unexpectedly exists: $Build" }
+    $RocmPosix = $Rocm.Replace('\', '/')
+    $Clang = Join-Path $Rocm 'lib\llvm\bin\clang.exe'
+    $ClangXX = Join-Path $Rocm 'lib\llvm\bin\clang++.exe'
+    $HipFlags = "--rocm-path=`"$RocmPosix`" --rocm-device-lib-path=`"$RocmPosix/lib/llvm/amdgcn/bitcode`""
+    $env:ROCM_PATH = $Rocm
+    $env:HIP_PATH = $Rocm
+    $env:PATH = "$(Split-Path -Parent $Ninja);$Rocm\bin;$env:PATH"
+    $CMakeArgs = @(
+        '-S', $Radiance, '-B', $Build, '-G', 'Ninja',
+        "-DCMAKE_MAKE_PROGRAM=$Ninja", '-DCMAKE_BUILD_TYPE=Release',
+        "-DCMAKE_C_COMPILER=$Clang", "-DCMAKE_CXX_COMPILER=$ClangXX", "-DCMAKE_HIP_COMPILER=$ClangXX",
+        "-DCMAKE_RC_COMPILER=$Rc", '-DCMAKE_HIP_ARCHITECTURES=gfx1101', '-DCMAKE_HIP_PLATFORM=amd',
+        "-DCMAKE_HIP_COMPILER_ROCM_ROOT=$Rocm", "-DCMAKE_HIP_FLAGS=$HipFlags",
+        '-DRAD_GPU_TARGETS=gfx1101', "-DRAD_HIPCC=$Rocm\bin\hipcc.exe", "-DRAD_HIP_RUNTIME=$Rocm\lib\amdhip64.lib",
+        '-DRAD_WITH_HIP=ON', '-DRAD_CORE_GENERIC_GPU_TARGETS=OFF', '-DRAD_WITH_FFMPEG=OFF', '-DRAD_BUILD_TESTS=ON',
+        '-DR3D_QUALIFY_QWEN_IQR=ON', "-DRAD_KVMEM_SOURCE_DIR=$Kvmem",
+        "-DKVMEM_RADIANCE_JSON_INCLUDE_DIR=$JsonInclude",
+        "-DCMAKE_INSTALL_PREFIX=$Build\install", "-DRAD_DEFAULT_HOME=$Build\radiance_home"
+    )
+    [ordered]@{ kvmem_commit = $KvmemHead; radiance_commit = $RadianceHead; group256_patch_sha256 = $PatchHash;
+        configure = @($CMake) + $CMakeArgs; targets = @('radiance-kvmem-server', 'llama_dense_fp8', 'libr3d', 'libr3diqr', 'r3di_iqr_gpu_test');
+        rocm = $Rocm; rc = $Rc; split_patch_applied = $false; ornith_patch_applied = $false } |
+        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $StateDir 'build-inputs.json') -Encoding utf8
+    Invoke-Checked $CMake $CMakeArgs
+    Invoke-Checked $CMake @('--build', $Build, '--parallel', "$Jobs", '--target', 'radiance-kvmem-server', 'llama_dense_fp8', 'libr3d', 'libr3diqr', 'r3di_iqr_gpu_test')
+    $Artifacts = @(
+        'bin\radiance-kvmem-server.exe', 'bin\r3di_iqr_gpu_test.exe',
+        'radiance_home\kernels\libr3diqr.dll', 'radiance_home\kernels\libr3d.dll',
+        'radiance_home\architectures\llama_dense_fp8.dll'
+    )
+    $ArtifactRows = foreach ($Relative in $Artifacts) {
+        $Path = Join-Path $Build $Relative
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Expected build artifact missing: $Path" }
+        $Item = Get-Item -LiteralPath $Path
+        [ordered]@{ path = $Relative.Replace('\', '/'); bytes = $Item.Length; last_write_utc = $Item.LastWriteTimeUtc.ToString('o'); sha256 = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash }
+    }
+    $ArtifactRows | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $StateDir 'artifacts.json') -Encoding utf8
+    $ArtifactRows | Format-Table -AutoSize
+    Write-Host 'CLEAN_BUILD_PASS'
+} finally {
+    Stop-Transcript | Out-Null
+}

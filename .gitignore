@@ -1,0 +1,24 @@
+# Local evidence, generated outputs and secrets
+.evidence-private/
+evidence/**/original/
+**/__pycache__/
+*.pyc
+*.pyo
+*.log.tmp
+*.tmp
+*.user
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.rad
+*.gguf
+*.dll
+*.exe
+build/
+dist/
+results/
+cleanroom/
+.DS_Store
+Thumbs.db

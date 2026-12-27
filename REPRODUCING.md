@@ -1,0 +1,127 @@
+# 从零复现 MiniCPM5-2B Group256 baseline
+
+当前为 **pre-baseline** 流程。不要在旧实验目录中直接验收，也不要复用旧 build、旧 DLL、旧缓存或旧 `RADIANCE_*`／`KVMEM_*` 环境变量。
+
+## 1. 前置条件
+
+- Windows 11 x64；本记录使用 RX 7800 XT／gfx1101／16 GiB VRAM。
+- Git、Python 3、CMake、Ninja。
+- Visual Studio 2022 Build Tools 与 Windows SDK 资源编译器 `rc.exe`。
+- 匹配 gfx110x 的 ROCm/HIP SDK；历史 Group256 构建使用 10.1.0。
+- MiniCPM5-2B IQ8R 与 BF16 `.rad` 模型，路径只含英文且不含空格。
+- nlohmann/json 3.12.0 的 `include` 目录，其中应有 `nlohmann/json.hpp`。
+
+所有路径使用英文。每次只运行一个模型服务，并保留足够主机内存。
+
+## 2. 准备全新工作路径
+
+以下只是示例，不是脚本中的写死路径：
+
+```powershell
+$Repo = 'D:\src\rdna3-iq8r-lab'
+$Work = 'D:\clean\minicpm-prebaseline-001'
+$Rocm = 'D:\sdk\rocm-10.1.0-gfx110x'
+$Json = 'D:\deps\nlohmann-json-3.12.0\include'
+$Iq8r = 'D:\models\minicpm5-2b-iq8r.rad'
+$Bf16 = 'D:\models\minicpm5-2b-bf16.rad'
+```
+
+`$Work` 必须不存在或为空。不要把它指向任何旧实验目录。
+
+模型哈希：
+
+```text
+IQ8R  6048448B1FFBB29DF9ED44D5277CC00FC71DB686959CC67F678C203E4D1D80AC
+BF16  F3C69DDA8A22FD5D2007711800AF8D8C23CBC753B419BAA0832058A5184413A1
+```
+
+## 3. 环境检查
+
+```powershell
+Set-Location $Repo
+powershell -ExecutionPolicy Bypass -File scripts/Test-Environment.ps1 `
+  -WorkRoot $Work -Rocm $Rocm -JsonInclude $Json `
+  -IQ8RModel $Iq8r -BF16Model $Bf16
+```
+
+任何工具、模型、路径或哈希失败都先修复，不要跳过。
+
+## 4. 获取固定源码、应用补丁并干净构建
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/Build-MiniCPM.ps1 `
+  -WorkRoot $Work -Rocm $Rocm -JsonInclude $Json -Jobs 8
+```
+
+脚本执行以下动作：
+
+1. 固定 KVMem 到 `ecfcc82f75348f453982a21352397e2d39c45a25`。
+2. 用其 `prepare_native.py` 获取 Radiance `ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7` 和五个有序基础补丁。
+3. 校验基础源码 1860 文件的聚合 SHA256：`189E7747027EFA3F7534D93A48BDA3534E4EB3F68E281CB4468EA7916BAF7F37`。
+4. 只应用 `patches/minicpm5-iq8r-group256-rdna3.patch`。baseline 不应用 split-KV 或 Ornith 候选补丁。
+5. 核对 Group256 修改后的源码文件哈希，再从空 build 目录编译服务、架构插件、内核和回归程序。
+
+## 5. group128＋group256 完整回归与数值专项
+
+```powershell
+python scripts/Run-Regression.py --build "$Work\build" --rocm $Rocm --out "$Work\results\regression"
+```
+
+必须同时出现：
+
+```text
+IQ8R_GROUP256_NUMERICAL_PASS
+IQR_GPU_QUALIFICATION_PASS
+```
+
+失败时先查看日志原文，不用旧日志替代。
+
+## 6. 真实模型、BF16／IQ8R A/B 与 KVMem 长上下文
+
+```powershell
+python scripts/Run-MiniCPMValidation.py `
+  --build "$Work\build" --rocm $Rocm `
+  --iq8r-model $Iq8r --bf16-model $Bf16 `
+  --out "$Work\results\model-ab"
+```
+
+脚本依次启动一侧模型，保持相同服务参数、提示词和采样设置，完成：
+
+- 确定性短回答与连续生成；
+- 相同功能／算术探针；
+- 4575-token 首尾标记召回；
+- KVMem spill／restore 日志检查；
+- 直接后续请求的历史前缀恢复检查；
+- 两侧响应、usage、timings、服务日志和模型／二进制哈希留档。
+
+算术结果只记录，不把“两种精度都答错”自动判成补丁失败，也不把它当作量化无损证明。
+
+## 7. 核验源码、补丁、模型和二进制
+
+```powershell
+python scripts/Verify-Hashes.py `
+  --source "$Work\src\radiance-native" --build "$Work\build" `
+  --iq8r-model $Iq8r --bf16-model $Bf16 `
+  --out "$Work\results\hash-verification.json"
+```
+
+该命令同时要求 lab 仓库自身没有未提交改动，并记录实际 Git commit。历史 DLL／EXE 哈希用于身份比对；如果本机结果不同，必须查清编译配置、源码和路径原因，不能直接忽略。
+
+## 8. 发布门槛
+
+只有全新路径中的上述步骤全部通过，才可以：
+
+1. 把新证据和修正后的文档提交到最终 commit；
+2. 确认该 commit 中的源码、补丁、脚本和结果清单一致；
+3. 创建并推送 `v0.1-rdna3-iq8r-baseline`；
+4. 编写 release notes，之后不移动或改写 tag。
+
+Ornith、16-split 新实验及其他模型／显卡均从该固定提交另开分支，不回写 baseline。
+
+## 详细历史报告
+
+- [Group256 验证](docs/minicpm5-iq8r-group256-rx7800xt-20261227.md)
+- [16-split 独立验收](docs/minicpm5-attention-splitkv16-rx7800xt-20261227.md)
+- [原复现指南](docs/minicpm5-iq8r-rdna3-reproduction-20261227.md)
+
+历史报告中的本机路径和旧脚本只作证据，不是本仓库的干净复现入口。

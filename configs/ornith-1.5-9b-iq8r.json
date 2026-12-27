@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "name": "ornith-1.5-9b-iq8r",
+  "baseline_eligible": false,
+  "status": "WIP / partially verified / expected blocked",
+  "model_path": "",
+  "expected_sha256": "C5D8C10EB4820E20CFD60DABA3E4D370C27092DD201CE6B250C52804491B1A47",
+  "expected_blocker": "gdn_conv_recurrent_update_had group=256 unsupported",
+  "end_to_end_validated": false,
+  "note": "Do not include in the baseline support matrix or runtime. Candidate GDN source and the current entry fix are not validated."
+}

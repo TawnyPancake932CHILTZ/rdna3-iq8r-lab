@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "validated": true,
+  "scope": "RX 7800 XT/gfx1101, Windows, MiniCPM5-2B-IQ8R, recorded configurations and test lengths only",
+  "ai_assisted": true,
+  "environment": {
+    "windows": "Windows 11, 10.0.26200, build 26200",
+    "gpu": "AMD Radeon RX 7800 XT (gfx1101)",
+    "amd_driver": "32.0.32031.5009",
+    "hip": "7.15.26333-6b0e43f341",
+    "rocm_path": "<LOCAL_PATH>",
+    "model": "<LOCAL_PATH>",
+    "radiance_baseline_revision": "ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7",
+    "radiance_baseline_patch_hashes": [
+      "ec8b0ffaea5d3d415c8dc9fe22eee1cbe1c60354a8421620d306eea3d8b66eab",
+      "215460820375614c63b8d855f68846408fd8893c999cd56fa6ba73f8b766ba1a",
+      "2c916ea58a308b0a58f0eddbdb47f72e3b601c91cd5b9e42e2acdf4c98da3105",
+      "0947910936aefdb4314bec531cbaf096f663599a006d4d928d5d032a4c9f8342",
+      "80d7af39479a48ebbc700802a52a898f122e0fc12fe59e6127daf567db32b26d"
+    ]
+  },
+  "configuration": {
+    "Context": 8192,
+    "Budget": 512,
+    "Reserve": 512,
+    "HostMiB": 2048,
+    "Prefill": 256,
+    "Concurrency": 1,
+    "RetainedSessions": 1,
+    "CacheMinTokens": 0,
+    "KvType": "bf16",
+    "StateCacheType": "f32",
+    "CpuThreads": 2,
+    "WeightPlacement": "all_vram"
+  },
+  "additional_environment": {
+    "RADIANCE_HIP_SMALL_D2H": "1",
+    "KVMEM_CAPTURE_EARLY_SEAL": "1"
+  },
+  "source_files": [
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 94788,
+      "mtime_ns": 1798351173886799100,
+      "last_write_utc": "2026-12-27T05:59:33.886799100Z",
+      "sha256": "464DAEC57994EF89E59BBE83B36B81173AEFAA2F0A328A2BA52B985AFFBC15E5"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 156247,
+      "mtime_ns": 1798351173886799100,
+      "last_write_utc": "2026-12-27T05:59:33.886799100Z",
+      "sha256": "D81A30A1DE712726819616206E5CEAF21A187BEC6126BA97294406C656A51377"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 199784,
+      "mtime_ns": 1798351123379494700,
+      "last_write_utc": "2026-12-27T05:58:43.379494700Z",
+      "sha256": "2FA3323F326DC2D0D32FF30DDA9D15CF8A3B3ED1810E8A64B5A3C3163399E2C4"
+    }
+  ],
+  "artifacts": {
+    "candidate_dll": {
+      "path": "<LOCAL_PATH>",
+      "bytes": 12091904,
+      "mtime_ns": 1798351408119623100,
+      "last_write_utc": "2026-12-27T06:03:28.119623100Z",
+      "sha256": "24E843402FC026054DBB55C30F83A3BD5CC91661ABF75446D97D555FB2FC58FA"
+    },
+    "built_candidate_dll": {
+      "path": "<LOCAL_PATH>",
+      "bytes": 12091904,
+      "mtime_ns": 1798351408119623100,
+      "last_write_utc": "2026-12-27T06:03:28.119623100Z",
+      "sha256": "24E843402FC026054DBB55C30F83A3BD5CC91661ABF75446D97D555FB2FC58FA"
+    },
+    "end_to_end_candidate_dll": {
+      "path": "<LOCAL_PATH>",
+      "bytes": 12091904,
+      "mtime_ns": 1798351408119623100,
+      "last_write_utc": "2026-12-27T06:03:28.119623100Z",
+      "sha256": "24E843402FC026054DBB55C30F83A3BD5CC91661ABF75446D97D555FB2FC58FA"
+    },
+    "end_to_end_baseline_dll": {
+      "path": "<LOCAL_PATH>",
+      "bytes": 12092416,
+      "mtime_ns": 1798289571508565500,
+      "last_write_utc": "2026-12-26T12:52:51.508565500Z",
+      "sha256": "BBB00C99BC9E3F2FC8EB10FCED36CDB40BEF3433CB469269E975706F2ECBDEDC"
+    },
+    "kbench": {
+      "path": "<LOCAL_PATH>",
+      "bytes": 1070080,
+      "mtime_ns": 1798347492955418600,
+      "last_write_utc": "2026-12-27T04:58:12.955418600Z",
+      "sha256": "29ADAF47454194E470BBAB6DC76B1C961CC239F10FE270C7C76B7C8BE04810E5"
+    },
+    "patch": {
+      "path": "<LOCAL_PATH>",
+      "bytes": 4192,
+      "mtime_ns": 1798351174233402000,
+      "last_write_utc": "2026-12-27T05:59:34.233402000Z",
+      "sha256": "BB8C114E9832A90ABFB803899A4AB5072122EB21AD2D40000F4949786A93DB7B"
+    }
+  },
+  "kernel_regression": {
+    "checked": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0,
+    "capped": 246,
+    "worst_rel_l2": 2.536e-05,
+    "guarded_allocations": 12,
+    "out_of_bounds_writes": 0
+  },
+  "end_to_end_comparison": [
+    {
+      "case": "short-32",
+      "baseline_decode_tps": 34.42058715303771,
+      "candidate_decode_tps": 63.214296055794975,
+      "baseline_wall_seconds": 1.002,
+      "candidate_wall_seconds": 0.591,
+      "baseline_step_decode": {
+        "count": 0
+      },
+      "candidate_step_decode": {
+        "count": 0
+      },
+      "same_output": true,
+      "baseline_long_markers_pass": null,
+      "candidate_long_markers_pass": null
+    },
+    {
+      "case": "continuous-256",
+      "baseline_decode_tps": 11.730884241207626,
+      "candidate_decode_tps": 58.46170070818899,
+      "baseline_wall_seconds": 21.809,
+      "candidate_wall_seconds": 4.425,
+      "baseline_step_decode": {
+        "count": 2,
+        "step_ms": {
+          "first": 40.5,
+          "last": 99.98,
+          "max": 99.98,
+          "mean": 70.24000000000001
+        },
+        "ranks_ms": {
+          "first": 1.71,
+          "last": 1.47,
+          "max": 1.71,
+          "mean": 1.5899999999999999
+        },
+        "save_ms": {
+          "first": 0.76,
+          "last": 0.0,
+          "max": 0.76,
+          "mean": 0.38
+        },
+        "collect_ms": {
+          "first": 37.74,
+          "last": 98.24,
+          "max": 98.24,
+          "mean": 67.99
+        }
+      },
+      "candidate_step_decode": {
+        "count": 2,
+        "step_ms": {
+          "first": 16.79,
+          "last": 16.13,
+          "max": 16.79,
+          "mean": 16.46
+        },
+        "ranks_ms": {
+          "first": 2.0,
+          "last": 1.54,
+          "max": 2.0,
+          "mean": 1.77
+        },
+        "save_ms": {
+          "first": 0.68,
+          "last": 0.0,
+          "max": 0.68,
+          "mean": 0.34
+        },
+        "collect_ms": {
+          "first": 13.77,
+          "last": 14.3,
+          "max": 14.3,
+          "mean": 14.035
+        }
+      },
+      "same_output": false,
+      "baseline_long_markers_pass": null,
+      "candidate_long_markers_pass": null
+    },
+    {
+      "case": "context-512",
+      "baseline_decode_tps": 3.496629542386843,
+      "candidate_decode_tps": 30.562675618310042,
+      "baseline_wall_seconds": 11.178,
+      "candidate_wall_seconds": 2.44,
+      "baseline_step_decode": {
+        "count": 0
+      },
+      "candidate_step_decode": {
+        "count": 0
+      },
+      "same_output": false,
+      "baseline_long_markers_pass": null,
+      "candidate_long_markers_pass": null
+    },
+    {
+      "case": "context-2048",
+      "baseline_decode_tps": 3.601125409773222,
+      "candidate_decode_tps": 32.70164652790268,
+      "baseline_wall_seconds": 13.707,
+      "candidate_wall_seconds": 5.995,
+      "baseline_step_decode": {
+        "count": 0
+      },
+      "candidate_step_decode": {
+        "count": 0
+      },
+      "same_output": true,
+      "baseline_long_markers_pass": null,
+      "candidate_long_markers_pass": null
+    },
+    {
+      "case": "long-marker-4575",
+      "baseline_decode_tps": 3.73858973067723,
+      "candidate_decode_tps": 38.367675386957195,
+      "baseline_wall_seconds": 17.191,
+      "candidate_wall_seconds": 9.197,
+      "baseline_step_decode": {
+        "count": 0
+      },
+      "candidate_step_decode": {
+        "count": 0
+      },
+      "same_output": true,
+      "baseline_long_markers_pass": true,
+      "candidate_long_markers_pass": true
+    }
+  ],
+  "runtime_split_confirmation": {
+    "attn_slices": 16,
+    "plan_splits": 16
+  },
+  "query_pressure": {
+    "session": 5,
+    "rounds": 18,
+    "spill": 32,
+    "restore": 3,
+    "avoided_bytes": 176160768,
+    "avoided_staging_peak_bytes": 11010048,
+    "note": "Query pressure/reselect coverage; not history-prefix restore."
+  },
+  "history_prefix_restore": {
+    "validated": true,
+    "cached_tokens": 4605,
+    "frontier": 4605,
+    "exact_prefix": true,
+    "initial_ttft_ms": 8473.9576,
+    "followup_ttft_ms": 1242.4442999999999,
+    "initial_markers": true,
+    "followup_markers": true,
+    "source_retained_between_requests": true,
+    "note": "The earlier intermediate unrelated request evicted the only retained group under CacheMinTokens=0 and RetainedSessions=1; that miss was expected cache-admission behavior, not a prefix-restore failure."
+  },
+  "evidence": [
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 38850,
+      "mtime_ns": 1798351439869322900,
+      "last_write_utc": "2026-12-27T06:03:59.869322900Z",
+      "sha256": "909C700370202A4E57250EA10D73AFE3B7C8BF82495816D829E69C733AEE2299"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 37248,
+      "mtime_ns": 1798351439854912500,
+      "last_write_utc": "2026-12-27T06:03:59.854912500Z",
+      "sha256": "C865F1DAB274D20A66412A378806AF77478D386F79FCBF22BC44EF569EE53613"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 4706,
+      "mtime_ns": 1798351590087795700,
+      "last_write_utc": "2026-12-27T06:06:30.087795700Z",
+      "sha256": "DD9DDA5712FAD510E4B61A1A38903E278BE205749BDF56A3317169D8D9E990E1"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 3189,
+      "mtime_ns": 1798351590086792300,
+      "last_write_utc": "2026-12-27T06:06:30.086792300Z",
+      "sha256": "FBBCC92A8CB897BCCEEF49FDAEEBCA5F74FBFA35743773CC8BBCCC5CC0A74ABC"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 3516890,
+      "mtime_ns": 1798351683449774100,
+      "last_write_utc": "2026-12-27T06:08:03.449774100Z",
+      "sha256": "2A2933A4F13CE66F8B36A24ACB21994DB9E5FF6C67A6A09F5571B06FA8032BF9"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 8120,
+      "mtime_ns": 1798351588880086000,
+      "last_write_utc": "2026-12-27T06:06:28.880086000Z",
+      "sha256": "FF44FDA7FF00D2F95EF06832C49448EC8EC03F84B20ED098C8824196ADBCDDB3"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 51664,
+      "mtime_ns": 1798351936600673500,
+      "last_write_utc": "2026-12-27T06:12:16.600673500Z",
+      "sha256": "4A75D21A4AC819383D658068CDE9506064B9866CD74D00BAC6F46EDAACAD3B68"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 1909,
+      "mtime_ns": 1798351937103623600,
+      "last_write_utc": "2026-12-27T06:12:17.103623600Z",
+      "sha256": "250BCE5D39227F86BFD11DDD66F2C4C1E6ACCB4AD77839BE6EFF03D309808403"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 290,
+      "mtime_ns": 1798351937155881100,
+      "last_write_utc": "2026-12-27T06:12:17.155881100Z",
+      "sha256": "6EA82C105BAD3742AC4788FF1C4C27B0899FD69E107728AAB5536D5727E40A84"
+    },
+    {
+      "path": "<LOCAL_PATH>",
+      "bytes": 6631,
+      "mtime_ns": 1798351917566065700,
+      "last_write_utc": "2026-12-27T06:11:57.566065700Z",
+      "sha256": "F045402EBAEC896A05652E747B6800ECC511EF1FC664B7DC641261A5CF5AA576"
+    }
+  ]
+}

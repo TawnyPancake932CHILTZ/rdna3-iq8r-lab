@@ -1,0 +1,1205 @@
+diff --git a/libr3diqr/iqr_gpu_test.cpp b/libr3diqr/iqr_gpu_test.cpp
+index 3372056..3e63ace 100644
+--- a/libr3diqr/iqr_gpu_test.cpp
++++ b/libr3diqr/iqr_gpu_test.cpp
+@@ -41,39 +41,60 @@ struct Dev {
+ };
+ template<class T>T sym(HMODULE dll,const char* name){auto p=GetProcAddress(dll,name);req(p!=nullptr,name);return reinterpret_cast<T>(p);}
+ struct Api {
+- RadLayoutFn layout,embed_layout;RadRelayoutFn relayout,embed_relayout;RadUnrelayoutFn inverse;
+- RadLaunchFn gemm,embed,vocab,quant,gated;RadScratchFn scratch,gemm_scratch;
++ RadLayoutFn layout,embed_layout,signed_logits_layout;RadRelayoutFn relayout,embed_relayout,signed_logits_relayout;RadUnrelayoutFn inverse,signed_logits_inverse;
++ RadLaunchFn gemm,embed,vocab,quant,gated,signed_logits;RadScratchFn scratch,gemm_scratch;
+  Api(HMODULE d):layout(sym<RadLayoutFn>(d,"r3di_rad_layout_iqr")),embed_layout(sym<RadLayoutFn>(d,"r3di_rad_layout_iqr_embed")),
+  relayout(sym<RadRelayoutFn>(d,"r3di_rad_relayout_iqr")),embed_relayout(sym<RadRelayoutFn>(d,"r3di_rad_relayout_iqr_embed")),
+  inverse(sym<RadUnrelayoutFn>(d,"r3di_rad_unrelayout_iqr")),gemm(sym<RadLaunchFn>(d,"r3di_gemm")),embed(sym<RadLaunchFn>(d,"r3di_rad_embed_lookup_iqr")),
+- vocab(sym<RadLaunchFn>(d,"r3di_vocab")),quant(sym<RadLaunchFn>(d,"r3di_rad_had_quant_act_i8g")),gated(sym<RadLaunchFn>(d,"r3di_rad_gated_had_quant_i8g")),scratch(sym<RadScratchFn>(d,"r3di_vocab_scratch")),gemm_scratch((RadScratchFn)GetProcAddress(d,"r3di_gemm_scratch")){}
++ vocab(sym<RadLaunchFn>(d,"r3di_vocab")),quant(sym<RadLaunchFn>(d,"r3di_rad_had_quant_act_i8g")),gated(sym<RadLaunchFn>(d,"r3di_rad_gated_had_quant_i8g")),signed_logits(sym<RadLaunchFn>(d,"r3di_logits")),scratch(sym<RadScratchFn>(d,"r3di_vocab_scratch")),gemm_scratch((RadScratchFn)GetProcAddress(d,"r3di_gemm_scratch")),
++ signed_logits_layout(sym<RadLayoutFn>(d,"r3di_rad_layout_iqr_signed_logits")),signed_logits_relayout(sym<RadRelayoutFn>(d,"r3di_rad_relayout_iqr_signed_logits")),signed_logits_inverse(sym<RadUnrelayoutFn>(d,"r3di_rad_unrelayout_iqr_signed_logits")){}
+ };
+ struct Weight {
+- int n,k,b,l,run;bool emb,group_bf16;RadEncoding enc{};
++ int n,k,b,l,run,group;bool emb,group_bf16,signed8;RadEncoding enc{};
+  std::vector<std::vector<uint8_t>> planes;
+  std::vector<RadTensor> t;
+  std::vector<uint8_t> codes;
+  std::vector<float> row,col;
+  uint32_t A=0x05bd1e99,Bc=0x7ac395f1;
+  int find(const char* role){return rad_enc_find(&enc,role);}
+- Weight(int N,int K,int bits,int L,int R,bool E=false,bool G=false):n(N),k(K),b(bits),l(L),run(R),emb(E),group_bf16(G) {
++ Weight(int N,int K,int bits,int L,int R,bool E=false,bool G=false,int Group=128,bool Signed128=false):n(N),k(K),b(bits),l(L),run(R),group(Group),emb(E),group_bf16(G),signed8(Group==256||Signed128) {
++  req(!signed8||(!emb&&!group_bf16),"IQ8R signed8 is a standalone group256 form");
+   req(!emb || !group_bf16,"embedding and grouped BF16 forms are distinct");
+   uint32_t types[]={0,RAD_U1,RAD_U2,RAD_U3,RAD_U4,RAD_U5,RAD_U6};
+-  rad_enc_copy_str(enc.scheme,"trellis");rad_enc_copy_str(enc.transform,"fwht128");
+-  rad_enc_add_plane(&enc,"codes",types[b],1,1);
+-  rad_enc_add_plane(&enc,"scale",emb?RAD_F8E4M3:(group_bf16?RAD_BF16:RAD_F32),1,(emb||group_bf16)?128:0);
+-  if(emb)rad_enc_add_plane(&enc,"scale.1",RAD_F32,0,0);
+-  else if(!group_bf16)rad_enc_add_plane(&enc,"scale.col",RAD_F32,0,128);
+-  int ti=rad_enc_add_table(&enc,"trellis",RAD_I8,1ll<<l,1);enc.plane[ti].block[0]=run;
+-  if(!emb)rad_enc_add_table(&enc,"trellis.mad",RAD_U32,2,1);
++  rad_enc_copy_str(enc.scheme,signed8?"affine":"trellis");rad_enc_copy_str(enc.transform,"fwht128");
++  rad_enc_add_plane(&enc,"codes",signed8?RAD_I8:types[b],1,1);
++  if(signed8) {
++   rad_enc_add_plane(&enc,"scale",group==256?RAD_U8:RAD_BF16,1,group);
++   if(group==256)rad_enc_add_plane(&enc,"scale.1",RAD_BF16,1,0);
++  } else {
++   rad_enc_add_plane(&enc,"scale",emb?RAD_F8E4M3:(group_bf16?RAD_BF16:RAD_F32),1,(emb||group_bf16)?128:0);
++   if(emb)rad_enc_add_plane(&enc,"scale.1",RAD_F32,0,0);
++   else if(!group_bf16)rad_enc_add_plane(&enc,"scale.col",RAD_F32,0,128);
++  }
++  int ti=-1;
++  if(!signed8) {
++   ti=rad_enc_add_table(&enc,"trellis",RAD_I8,1ll<<l,1);enc.plane[ti].block[0]=run;
++   if(!emb)rad_enc_add_table(&enc,"trellis.mad",RAD_U32,2,1);
++  }
+   planes.resize(enc.n_planes);t.resize(enc.n_planes);
+   for(int i=0;i<enc.n_planes;++i){int64_t r,c;rad_enc_plane_dims(&enc.plane[i],n,k,&r,&c);planes[i].resize(r*rad_enc_row_bytes(enc.plane[i].dtype,c));t[i]=tensor(planes[i].data(),enc.plane[i].dtype,{r,c});}
+   codes.resize((size_t)n*k);
+   auto& packed=planes[find("codes")];
+-  for(size_t i=0;i<codes.size();++i){unsigned v=rng()% (1u<<b);codes[i]=(uint8_t)v;for(int bit=0;bit<b;++bit)if(v&(1u<<bit)){size_t at=i*b+bit;packed[at/8]|=1u<<(at%8);}}
+-  auto& tab=planes[ti];
+-  for(unsigned s=0;s<tab.size();++s){unsigned h=(s*(A&0xffffffu)+Bc)&0x3f3f3f3f;int v=int((h&255)+((h>>8)&255)+((h>>16)&255)+(h>>24))-126;tab[s]=(uint8_t)(int8_t)(emb?(int)(rng()%17)-8:v);}
+-  if(emb){std::fill(planes[find("scale")].begin(),planes[find("scale")].end(),0x30);float f=.03125f;memcpy(planes[find("scale.1")].data(),&f,4);}
++  for(size_t i=0;i<codes.size();++i){unsigned v=rng()%(signed8?255u:(1u<<b));if(signed8&&v>=128)++v;codes[i]=(uint8_t)v;for(int bit=0;bit<b;++bit)if(v&(1u<<bit)){size_t at=i*b+bit;packed[at/8]|=1u<<(at%8);}}
++  if(!signed8) {
++   auto& tab=planes[ti];
++   for(unsigned s=0;s<tab.size();++s){unsigned h=(s*(A&0xffffffu)+Bc)&0x3f3f3f3f;int v=int((h&255)+((h>>8)&255)+((h>>16)&255)+(h>>24))-126;tab[s]=(uint8_t)(int8_t)(emb?(int)(rng()%17)-8:v);}
++  }
++  if(signed8) {
++   if(group==256) {
++    row.resize(n);
++    for(int r=0;r<n;++r){row[r]=fl(bf((1+rng()%31)/4096.0f));uint16_t h=bf(row[r]);memcpy(planes[find("scale.1")].data()+2*r,&h,2);}
++    for(auto& v:planes[find("scale")])v=1+rng()%255;
++   } else {
++    for(int r=0;r<n;++r)for(int g=0;g<k/128;++g){uint16_t h=bf((1+rng()%63)/4096.0f);memcpy(planes[find("scale")].data()+2*((size_t)r*(k/128)+g),&h,2);}
++   }
++  }
++  else if(emb){std::fill(planes[find("scale")].begin(),planes[find("scale")].end(),0x30);float f=.03125f;memcpy(planes[find("scale.1")].data(),&f,4);}
+   else if(group_bf16) {
+    memcpy(planes[find("trellis.mad")].data(),&A,4);memcpy(planes[find("trellis.mad")].data()+4,&Bc,4);
+    for(int r=0;r<n;++r)for(int g=0;g<k/128;++g){
+@@ -89,11 +110,14 @@ struct Weight {
+   }
+  }
+  float scale(int r,int g) const {
++  if(signed8&&group==256){uint16_t h;memcpy(&h,planes[rad_enc_find(&enc,"scale.1")].data()+2*r,2);float x=planes[rad_enc_find(&enc,"scale")][(size_t)r*(k/group)+g]*fl(h);return fl(bf(x));}
++  if(signed8){uint16_t h;memcpy(&h,planes[rad_enc_find(&enc,"scale")].data()+2*((size_t)r*(k/128)+g),2);return fl(h);}
+   if(!group_bf16)return row[r]*col[g];
+   uint16_t v;memcpy(&v,planes[rad_enc_find(&enc,"scale")].data()+2*((size_t)r*(k/128)+g),2);
+   return fl(v);
+  }
+  int value(int r,int c) const {
++  if(signed8)return(int8_t)codes[(size_t)r*k+c];
+   unsigned state=0;int r0=(r/run)*run;
+   for(int j=0;j<(l+b-1)/b;++j){int rr=r0+(r-r0+run-j)%run;state|=(unsigned)codes[(size_t)rr*k+c]<<(j*b);}
+   state&=(1u<<l)-1;
+@@ -112,28 +136,41 @@ struct Weight {
+    std::vector<std::vector<uint8_t>> back;
+    for(size_t j=0;j<pt.size();++j)back.emplace_back(planes[sel[j]].size(),0);
+    std::vector<RadTensor> bt=pt;for(size_t j=0;j<bt.size();++j)bt[j].data=back[j].data();
+-   rc(api.inverse(p.data(),(int)p.size(),operand,&enc,sel.data(),out.data.data(),out.data.size(),bt.data(),(int)bt.size()),"unrelayout");
+-   for(size_t j=0;j<bt.size();++j)req(back[j]==planes[sel[j]],"packed layout failed exact round-trip");
++   int urc=api.inverse(p.data(),(int)p.size(),operand,&enc,sel.data(),out.data.data(),out.data.size(),bt.data(),(int)bt.size());
++   if(signed8&&operand==3)req(urc==RAD_E_UNSUPPORTED,"folded IQ8R scale unexpectedly claimed a reversible round-trip");
++   else {rc(urc,"unrelayout");for(size_t j=0;j<bt.size();++j)req(back[j]==planes[sel[j]],"packed layout failed exact round-trip");}
+   }
+   return out;
+  }
++ Stored store_signed_logits(Api& api,std::vector<RadParam>& p) {
++  std::vector<int> sel(enc.n_planes);for(int i=0;i<enc.n_planes;++i)sel[i]=i;
++  Stored out;rc(api.signed_logits_layout(p.data(),(int)p.size(),1,&enc,sel.data(),t.data(),(int)t.size(),&out.desc),"signed logits layout");
++  out.data.resize(out.desc.bytes);
++  rc(api.signed_logits_relayout(p.data(),(int)p.size(),1,&enc,sel.data(),t.data(),(int)t.size(),out.data.data(),(int64_t)out.data.size()),"signed logits relayout");
++  std::vector<std::vector<uint8_t>> back;
++  for(size_t j=0;j<t.size();++j)back.emplace_back(planes[j].size(),0);
++  std::vector<RadTensor> bt=t;for(size_t j=0;j<bt.size();++j)bt[j].data=back[j].data();
++  rc(api.signed_logits_inverse(p.data(),(int)p.size(),1,&enc,sel.data(),out.data.data(),out.data.size(),bt.data(),(int)bt.size()),"signed logits unrelayout");
++  for(size_t j=0;j<bt.size();++j)req(back[j]==planes[j],"signed logits layout failed exact round-trip");
++  return out;
++ }
+ };
+ void compare_bf(const std::vector<uint16_t>& got,const std::vector<double>& ref,double rel=.007,double abs=.0003) {
+  double mx=0;for(size_t i=0;i<ref.size();++i){double e=std::abs(fl(got[i])-ref[i]);mx=std::max(mx,e);if(!std::isfinite(fl(got[i]))||e>abs+rel*std::abs(ref[i])){printf("bad[%zu] got=%g ref=%g error=%g\n",i,fl(got[i]),ref[i],e);throw std::runtime_error("BF16 numerical mismatch");}}
+  for(size_t i=ref.size();i<got.size();++i)req(got[i]==0x7fc1,"output guard overwritten");
+  printf("max_abs=%.8g ",mx);
+ }
+-void gemm_test(Api& api,int b,int l,int run,int m,int k,bool group_bf16=false,int rows=0) {
+- int n=rows?rows:run;Weight w(n,k,b,l,run,false,group_bf16);
+- std::vector<RadParam> p={RAD_INT("M",m),RAD_INT("N",n),RAD_INT("K",k),RAD_INT("group",128),RAD_STR("dtype","i8a8h")};
++void gemm_test(Api& api,int b,int l,int run,int m,int k,bool group_bf16=false,int rows=0,int group=128) {
++ int n=rows?rows:run;Weight w(n,k,b,l,run,false,group_bf16,group);
++ std::vector<RadParam> p={RAD_INT("M",m),RAD_INT("N",n),RAD_INT("K",k),RAD_INT("group",group),RAD_STR("dtype","i8a8h")};
+  auto pw=w.store(api,2,p),ps=w.store(api,3,p);
+- std::vector<int8_t> x(m*k);std::vector<float> sc(m*(k/128));
++ std::vector<int8_t> x(m*k);std::vector<float> sc(m*(k/group));
+  for(auto& v:x)v=(int8_t)((int)(rng()%255)-127);for(auto& f:sc)f=(1+rng()%13)/512.0f;
+- std::vector<double> ref(m*n);
+- for(int r=0;r<n;++r)for(int mm=0;mm<m;++mm){double val=0;for(int kb=0;kb<k/128;++kb){int64_t dot=0;for(int j=0;j<128;++j)dot+=(int)x[mm*k+kb*128+j]*w.value(r,kb*128+j);val+=dot*(double)sc[mm*(k/128)+kb]*w.scale(r,kb);}ref[mm*n+r]=val;}
++ std::vector<double> ref(m*n),absolute_sum(m*n);
++ for(int r=0;r<n;++r)for(int mm=0;mm<m;++mm){double val=0,asum=0;for(int kb=0;kb<k/128;++kb){int64_t dot=0;for(int j=0;j<128;++j)dot+=(int)x[mm*k+kb*128+j]*w.value(r,kb*128+j);int sg=kb*128/group;double term=dot*(double)sc[mm*(k/group)+sg]*w.scale(r,sg);val+=term;asum+=std::abs(term);}ref[mm*n+r]=val;absolute_sum[mm*n+r]=asum;}
+  std::vector<uint16_t> out(m*n+64,0x7fc1);Dev d;RadTensor t[]={
+- tensor(d.put(x.size(),x.data()),RAD_I8,{m,k}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,k/128}),
+- tensor(d.put(pw.data.size(),pw.data.data()),pw.desc.dtype,{n,k}),tensor(d.put(ps.data.size(),ps.data.data()),ps.desc.dtype,{n,k/128}),
++ tensor(d.put(x.size(),x.data()),RAD_I8,{m,k}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,k/group}),
++ tensor(d.put(pw.data.size(),pw.data.data()),pw.desc.dtype,{n,k}),tensor(d.put(ps.data.size(),ps.data.data()),ps.desc.dtype,{n,k/group}),
+  tensor(d.put(out.size()*2,out.data()),RAD_BF16,{m,n})};
+  RadArgs a{};a.t=t;a.n_t=5;a.p=p.data();a.n_p=p.size();
+  if(api.gemm_scratch){a.scratch_bytes=api.gemm_scratch(&a);if(a.scratch_bytes){
+@@ -145,27 +182,56 @@ void gemm_test(Api& api,int b,int l,int run,int m,int k,bool group_bf16=false,in
+  for(int repeat=0;repeat<3;++repeat)rc(api.gemm(&a,(RadStream)stream),"gemm");
+  hc(hipStreamSynchronize(stream));hc(hipStreamDestroy(stream));hc(hipMemcpy(out.data(),t[4].data,out.size()*2,hipMemcpyDeviceToHost));
+  if(a.scratch_bytes){uint8_t guard[256];hc(hipMemcpy(guard,(uint8_t*)a.scratch+a.scratch_bytes,256,hipMemcpyDeviceToHost));for(auto byte:guard)req(byte==0xa5,"prefill scratch guard overwritten");}
+- compare_bf(out,ref);printf("PASS gemm B%d L%d run%d M%d N%d K%d scale=%s\n",b,l,run,m,n,k,group_bf16?"bf16-group":"f32-row");
++ if(group==256){
++  double mx=0;for(size_t i=0;i<ref.size();++i){double e=std::abs(fl(out[i])-ref[i]);mx=std::max(mx,e);double limit=.0003+.007*std::abs(ref[i])+(k/128+5)*std::numeric_limits<float>::epsilon()*absolute_sum[i];if(!std::isfinite(fl(out[i]))||e>limit){printf("bad[%zu] got=%g ref=%g error=%g f32_bound=%g sumabs=%g\n",i,fl(out[i]),ref[i],e,limit,absolute_sum[i]);throw std::runtime_error("IQ8R GEMM numerical mismatch");}}
++  for(size_t i=ref.size();i<out.size();++i)req(out[i]==0x7fc1,"output guard overwritten");printf("max_abs=%.8g ",mx);
++ } else compare_bf(out,ref);
++ printf("PASS gemm B%d L%d run%d M%d N%d K%d group%d scale=%s\n",b,l,run,m,n,k,group,group==256?"iq8r-folded":(group_bf16?"bf16-group":"f32-row"));
+  auto saved=t[3].dtype;t[3].dtype^=16;req(api.gemm(&a,nullptr)<0,"mismatched scale word accepted");t[3].dtype=saved;
+ }
+ void fwht(float* v){for(int h=1;h<128;h<<=1)for(int i=0;i<128;++i)if(!(i&h)){float a=v[i],b=v[i+h];v[i]=a+b;v[i+h]=a-b;}}
+-void quant_test(Api& api,int m,int n,bool gated) {
+- std::vector<uint16_t> x((size_t)m*n*(gated?2:1));for(auto& v:x)v=bf(((int)(rng()%1025)-512)/128.0f);
++void signed_logits_test(Api& api,int m,int k,bool rotated=true,int vocabulary=256) {
++ const int n=vocabulary,xld=k+16,yld=n+12;Weight w(n,k,8,0,16,false,false,128,true);
++ if(!rotated)rad_enc_copy_str(w.enc.transform,"");
++ std::vector<RadParam> p={RAD_INT("M",m),RAD_INT("n_vocab",n),RAD_INT("n_embd",k),RAD_STR("dtype","bf16")};
++ auto pw=w.store_signed_logits(api,p);
++ std::vector<uint16_t> x((size_t)m*xld+64,0x7fc1);for(int r=0;r<m;++r)for(int j=0;j<k;++j)x[(size_t)r*xld+j]=bf(((int)(rng()%257)-128)/64.0f);
++ std::vector<double> ref((size_t)m*n),absolute_sum((size_t)m*n);
++ for(int mm=0;mm<m;++mm)for(int kb=0;kb<k/128;++kb){float v[128];for(int j=0;j<128;++j)v[j]=fl(x[(size_t)mm*xld+kb*128+j]);if(rotated)fwht(v);
++  for(int r=0;r<n;++r){float dot=0;for(int j=0;j<128;++j)dot=std::fma((float)w.value(r,kb*128+j),v[j],dot);double term=dot*(double)w.scale(r,kb);ref[(size_t)mm*n+r]+=term;absolute_sum[(size_t)mm*n+r]+=std::abs(term);}}
++ std::vector<float> out((size_t)m*yld+64,NAN);Dev d;RadTensor t[]={tensor(d.put(x.size()*2,x.data()),RAD_BF16,{m,k}),tensor(d.put(pw.data.size(),pw.data.data()),pw.desc.dtype,{n,k}),tensor(d.put(out.size()*4,out.data()),RAD_F32,{m,n})};
++ t[0].stride[0]=xld;t[2].stride[0]=yld;RadArgs a{};a.t=t;a.n_t=3;a.p=p.data();a.n_p=p.size();
++ hipStream_t stream;hc(hipStreamCreate(&stream));for(int repeat=0;repeat<2;++repeat)rc(api.signed_logits(&a,(RadStream)stream),"signed logits");hc(hipStreamSynchronize(stream));hc(hipStreamDestroy(stream));
++ hc(hipMemcpy(out.data(),t[2].data,out.size()*4,hipMemcpyDeviceToHost));double mx=0;
++ for(int mm=0;mm<m;++mm)for(int r=0;r<n;++r){size_t i=(size_t)mm*n+r;double e=std::abs(out[(size_t)mm*yld+r]-ref[i]);mx=std::max(mx,e);double limit=1e-4+1e-5*std::abs(ref[i])+(k/128+5)*std::numeric_limits<float>::epsilon()*absolute_sum[i];if(!std::isfinite(out[(size_t)mm*yld+r])||e>limit){printf("signed logits bad M%d K%d row%d col%d got=%.9g ref=%.12g error=%.9g limit=%.9g\n",m,k,mm,r,out[(size_t)mm*yld+r],ref[i],e,limit);throw std::runtime_error("signed logits numerical mismatch");}}
++ for(int mm=0;mm<m;++mm)for(int j=n;j<yld;++j)req(std::isnan(out[(size_t)mm*yld+j]),"signed logits row padding overwritten");for(size_t i=(size_t)m*yld;i<out.size();++i)req(std::isnan(out[i]),"signed logits guard overwritten");
++ auto dt=t[2].dtype;t[2].dtype=RAD_BF16;req(api.signed_logits(&a,nullptr)==RAD_E_DTYPE,"signed logits BF16 output accepted");t[2].dtype=dt;
++ RadEncoding bad=w.enc;rad_enc_copy_str(bad.transform,"fwht64");std::vector<int> sel(bad.n_planes);for(int i=0;i<bad.n_planes;++i)sel[i]=i;RadLayout desc{};req(api.signed_logits_layout(p.data(),(int)p.size(),1,&bad,sel.data(),w.t.data(),(int)w.t.size(),&desc)<0,"signed logits accepted an unknown transform");
++ printf("max_abs=%.8g PASS signed %s logits M%d N%d K%d padded pitches, exact layout round-trip, guards\n",mx,rotated?"FWHT128":"unrotated",m,n,k);
++}
++void quant_test(Api& api,int m,int n,bool gated,int group=128) {
++ const int xc=n*(gated?2:1),xld=xc+(group==256?16:0),qld=n+(group==256?12:0),sld=n/group+(group==256?3:0),old=n+(group==256?8:0);
++ std::vector<uint16_t> x((size_t)m*xld+64,0x7fc1);for(auto& v:x)v=bf(((int)(rng()%1025)-512)/128.0f);
+  // An exactly zero group must retain a finite scale and zero codes.
+- std::fill(x.begin(),x.begin()+128,0);
+- std::vector<int8_t> ref(m*n),got(m*n+64,107);std::vector<float> scale(m*n/128),sc(scale.size());std::vector<uint16_t> bfout(m*n+64,0x7fc1);
+- for(int r=0;r<m;++r)for(int g=0;g<n/128;++g){float v[128];float mx=0;
+-  for(int j=0;j<128;++j){int c=g*128+j;float a=fl(x[(size_t)r*n*(gated?2:1)+c]);if(gated)a=fl(bf((a/(1.0f+std::exp(-a)))*fl(x[(size_t)r*n*2+n+c])));v[j]=a;}
+-  fwht(v);for(float a:v)mx=std::max(mx,std::abs(a));float s=mx>0?mx*(1.0f/127):1;scale[r*(n/128)+g]=s;
+-  for(int j=0;j<128;++j)ref[r*n+g*128+j]=(int8_t)std::clamp(std::nearbyint(v[j]/s),-127.0f,127.0f);
++ std::fill(x.begin(),x.begin()+group,0);
++ std::vector<int8_t> ref((size_t)m*n),got((size_t)m*qld+64,107);std::vector<float> scale((size_t)m*n/group),sc((size_t)m*sld+64,NAN);std::vector<uint16_t> bfout((size_t)m*old+64,0x7fc1);
++ for(int r=0;r<m;++r)for(int g=0;g<n/group;++g){float v[256];float mx=0;
++  for(int j=0;j<group;++j){int c=g*group+j;float a=fl(x[(size_t)r*xld+c]);if(gated)a=fl(bf((a/(1.0f+std::exp(-a)))*fl(x[(size_t)r*xld+n+c])));v[j]=a;}
++  for(int base=0;base<group;base+=128)fwht(v+base);for(int j=0;j<group;++j)mx=std::max(mx,std::abs(v[j]));float s=mx>0?mx*(1.0f/127):1;scale[r*(n/group)+g]=s;
++  for(int j=0;j<group;++j)ref[(size_t)r*n+g*group+j]=(int8_t)std::clamp(std::nearbyint(v[j]/s),-127.0f,127.0f);
+  }
+- Dev d;RadTensor t[]={tensor(d.put(x.size()*2,x.data()),RAD_BF16,{m,n*(gated?2:1)}),tensor(d.put(got.size(),got.data()),RAD_I8,{m,n}),tensor(d.put(sc.size()*4),RAD_F32,{m,n/128}),tensor(d.put(bfout.size()*2,bfout.data()),RAD_BF16,{m,n})};
+- RadParam p[]={RAD_INT("M",m),RAD_INT("n",n),RAD_INT("group",128),RAD_STR("dtype","bf16"),RAD_STR("act","silu")};RadArgs a{};a.t=t;a.n_t=gated?4:3;a.p=p;a.n_p=5;
++ Dev d;RadTensor t[]={tensor(d.put(x.size()*2,x.data()),RAD_BF16,{m,xc}),tensor(d.put(got.size(),got.data()),RAD_I8,{m,n}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,n/group}),tensor(d.put(bfout.size()*2,bfout.data()),RAD_BF16,{m,n})};
++ t[0].stride[0]=xld;t[1].stride[0]=qld;t[2].stride[0]=sld;t[3].stride[0]=old;
++ RadParam p[]={RAD_INT("M",m),RAD_INT("n",n),RAD_INT("group",group),RAD_STR("dtype","bf16"),RAD_STR("act","silu")};RadArgs a{};a.t=t;a.n_t=gated?4:3;a.p=p;a.n_p=5;
+  for(int slot=0;slot<a.n_t;++slot){auto pitch=t[slot].stride[0];t[slot].stride[0]=1;req((gated?api.gated:api.quant)(&a,nullptr)==RAD_E_STRIDE,"quant overlapping rows accepted");t[slot].stride[0]=pitch;}
+  rc((gated?api.gated:api.quant)(&a,nullptr),"quant");hc(hipDeviceSynchronize());hc(hipMemcpy(got.data(),t[1].data,got.size(),hipMemcpyDeviceToHost));hc(hipMemcpy(sc.data(),t[2].data,sc.size()*4,hipMemcpyDeviceToHost));
+- for(size_t i=0;i<ref.size();++i)req(std::abs((int)got[i]-ref[i])<=1,"quant code mismatch");for(size_t i=ref.size();i<got.size();++i)req(got[i]==107,"quant guard overwritten");
+- for(size_t i=0;i<sc.size();++i)req(std::isfinite(sc[i])&&std::abs(sc[i]-scale[i])<=1e-6f+3e-5f*scale[i],"quant scale mismatch");
+- printf("PASS quant gated%d M%d N%d\n",gated,m,n);
++ if(gated)hc(hipMemcpy(bfout.data(),t[3].data,bfout.size()*2,hipMemcpyDeviceToHost));
++ for(int r=0;r<m;++r)for(int j=0;j<n;++j)req(std::abs((int)got[(size_t)r*qld+j]-ref[(size_t)r*n+j])<=1,"quant code mismatch");
++ for(int r=0;r<m;++r)for(int g=0;g<n/group;++g){size_t i=(size_t)r*sld+g;size_t j=(size_t)r*(n/group)+g;req(std::isfinite(sc[i])&&std::abs(sc[i]-scale[j])<=1e-6f+3e-5f*scale[j],"quant scale mismatch");}
++ for(int r=0;r<m;++r){for(int j=n;j<qld;++j)req(got[(size_t)r*qld+j]==107,"quant row padding overwritten");for(int g=n/group;g<sld;++g)req(std::isnan(sc[(size_t)r*sld+g]),"quant scale padding overwritten");}
++ for(size_t i=(size_t)m*qld;i<got.size();++i)req(got[i]==107,"quant guard overwritten");for(size_t i=(size_t)m*sld;i<sc.size();++i)req(std::isnan(sc[i]),"quant scale guard overwritten");
++ if(gated)for(int r=0;r<m;++r){for(int j=n;j<old;++j)req(bfout[(size_t)r*old+j]==0x7fc1,"gated BF16 padding overwritten");}
++ printf("PASS quant gated%d M%d N%d group%d padded-pitches\n",gated,m,n,group);
+ }
+ void embed_test(Api& api,int bits,bool extreme=false) {
+  const int n=512,k=256;Weight w(n,k,bits,12,256,true);std::vector<RadParam> p={RAD_INT("M",8),RAD_INT("n_vocab",n),RAD_INT("n_embd",k),RAD_STR("dtype","bf16"),RAD_INT("vocab_offset",7)};
+@@ -265,19 +331,20 @@ void rope_table_test(HMODULE dll,bool i64,bool bfout){
+  }
+  printf("PASS rope_table pos%d output%s sparse/negative/out-of-range/guard\n",i64?64:32,bfout?"bf16":"f32");
+ }
+-void norm_test(HMODULE dll,int m,bool residual,bool wf32,float wadd) {
+- const int n=5120;std::vector<uint16_t> x(m*n),res(m*n),wbf(n),out(m*n+64,0x7fc1);std::vector<float> w(n),sc(m*n/128+64,NAN),sr(m*n/128);std::vector<int8_t> codes(m*n+64,107),qr(m*n);std::vector<double> ref(m*n);
++void norm_test(HMODULE dll,int m,bool residual,bool wf32,float wadd,int group=128) {
++ const int n=5120;std::vector<uint16_t> x(m*n),res(m*n),wbf(n),out(m*n+64,0x7fc1);std::vector<float> w(n),sc(m*n/group+64,NAN),sr(m*n/group);std::vector<int8_t> codes(m*n+64,107),qr(m*n);std::vector<double> ref(m*n);
+  for(auto& h:x)h=bf(((int)(rng()%1025)-512)/256.0f);for(auto& h:res)h=bf(((int)(rng()%1025)-512)/128.0f);
+  for(int j=0;j<n;++j){wbf[j]=bf(.5f+(rng()%127)/128.0f);w[j]=fl(wbf[j]);}
++ if(group==256)for(int j=0;j<256;++j){wbf[j]=0;w[j]=0;} // includes an exactly zero normalized group at wadd=0
+  auto rr=res;
+  for(int r=0;r<m;++r){double ss=0;std::vector<float> norm(n);
+   for(int j=0;j<n;++j){float a=fl(x[r*n+j]);if(residual){rr[r*n+j]=bf(a+fl(rr[r*n+j]));a=fl(rr[r*n+j]);}norm[j]=a;ss+=(double)a*a;}
+   double inv=1/std::sqrt(ss/n+1e-6);for(int j=0;j<n;++j){ref[r*n+j]=norm[j]*inv*(w[j]+wadd);norm[j]=fl(bf((float)ref[r*n+j]));}
+-  for(int g=0;g<n/128;++g){float v[128],mx=0;std::copy_n(norm.data()+g*128,128,v);fwht(v);for(float a:v)mx=std::max(mx,std::abs(a));float scale=mx>0?mx/127:1;sr[r*n/128+g]=scale;for(int j=0;j<128;++j)qr[r*n+g*128+j]=(int8_t)std::clamp(std::nearbyint(v[j]/scale),-127.0f,127.0f);}
++  for(int g=0;g<n/group;++g){float v[256],mx=0;std::copy_n(norm.data()+g*group,group,v);for(int base=0;base<group;base+=128)fwht(v+base);for(int j=0;j<group;++j)mx=std::max(mx,std::abs(v[j]));float scale=mx>0?mx/127:1;sr[r*n/group+g]=scale;for(int j=0;j<group;++j)qr[r*n+g*group+j]=(int8_t)std::clamp(std::nearbyint(v[j]/scale),-127.0f,127.0f);}
+  }
+- Dev d;RadTensor t[]={tensor(d.put(x.size()*2,x.data()),RAD_BF16,{m,n}),{},tensor(wf32?d.put(w.size()*4,w.data()):d.put(wbf.size()*2,wbf.data()),wf32?RAD_F32:RAD_BF16,{n}),tensor(d.put(codes.size(),codes.data()),RAD_I8,{m,n}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,n/128}),tensor(d.put(out.size()*2,out.data()),RAD_BF16,{m,n})};
++ Dev d;RadTensor t[]={tensor(d.put(x.size()*2,x.data()),RAD_BF16,{m,n}),{},tensor(wf32?d.put(w.size()*4,w.data()):d.put(wbf.size()*2,wbf.data()),wf32?RAD_F32:RAD_BF16,{n}),tensor(d.put(codes.size(),codes.data()),RAD_I8,{m,n}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,n/group}),tensor(d.put(out.size()*2,out.data()),RAD_BF16,{m,n})};
+  if(residual)t[1]=tensor(d.put(res.size()*2,res.data()),RAD_BF16,{m,n});
+- RadParam p[]={RAD_INT("M",m),RAD_INT("n",n),RAD_INT("group",128),RAD_STR("dtype","bf16"),RAD_F64("eps",1e-6),RAD_F64("wadd",wadd)};RadArgs a{};a.t=t;a.n_t=6;a.p=p;a.n_p=6;
++ RadParam p[]={RAD_INT("M",m),RAD_INT("n",n),RAD_INT("group",group),RAD_STR("dtype","bf16"),RAD_F64("eps",1e-6),RAD_F64("wadd",wadd)};RadArgs a{};a.t=t;a.n_t=6;a.p=p;a.n_p=6;
+  rc(sym<RadLaunchFn>(dll,"r3di_rad_rmsnorm_had_quant_i8g")(&a,nullptr),"norm had quant");hc(hipDeviceSynchronize());hc(hipMemcpy(out.data(),t[5].data,out.size()*2,hipMemcpyDeviceToHost));
+  // Compare to the unrounded FP64 invariant. Comparing two BF16 roundings with a
+  // relative threshold rejects legitimate adjacent values at a rounding tie.
+@@ -291,24 +358,24 @@ void norm_test(HMODULE dll,int m,bool residual,bool wf32,float wadd) {
+  int maxcode=0;double maxscale=0;for(size_t i=0;i<qr.size();++i){maxcode=std::max(maxcode,std::abs((int)codes[i]-qr[i]));req(std::abs((int)codes[i]-qr[i])<=1,"norm quant code mismatch");}
+  for(size_t i=0;i<sr.size();++i){maxscale=std::max(maxscale,(double)std::abs(sc[i]-sr[i]));req(std::isfinite(sc[i])&&std::abs(sc[i]-sr[i])<=2e-5+.003*sr[i],"norm quant scale mismatch");}
+  for(size_t i=qr.size();i<codes.size();++i)req(codes[i]==107,"norm code guard overwritten");for(size_t i=sr.size();i<sc.size();++i)req(std::isnan(sc[i]),"norm scale guard overwritten");
+- printf("PASS norm M%d residual%d wf32%d wadd%.0f code_delta=%d scale_abs=%.8g\n",m,residual,wf32,wadd,maxcode,maxscale);
++ printf("PASS norm M%d residual%d wf32%d wadd%.0f group%d code_delta=%d scale_abs=%.8g\n",m,residual,wf32,wadd,group,maxcode,maxscale);
+ }
+-void gated_gemm_test(Api& api,HMODULE dll,int m,int bits,bool group_bf16=false){
+- const int n=512,k=256,half=n/2;Weight w(n,k,bits,bits==2?15:16,256,false,group_bf16);
+- std::vector<RadParam> p={RAD_INT("M",16),RAD_INT("N",n),RAD_INT("K",k),RAD_INT("group",128),RAD_STR("dtype","i8a8h"),RAD_STR("act","silu")};auto pw=w.store(api,2,p),ps=w.store(api,3,p);
+- std::vector<int8_t> x(m*k),q(m*half+64,107),qr(m*half);std::vector<float> xs(m*k/128),sc(m*half/128+64,NAN),sr(m*half/128);std::vector<uint16_t> ob(m*half+64,0x7fc1);std::vector<double> ref(m*half);
++void gated_gemm_test(Api& api,HMODULE dll,int m,int bits,bool group_bf16=false,int group=128){
++ const int n=512,k=256,half=n/2;Weight w(n,k,bits,bits==2?15:16,256,false,group_bf16,group);
++ std::vector<RadParam> p={RAD_INT("M",16),RAD_INT("N",n),RAD_INT("K",k),RAD_INT("group",group),RAD_STR("dtype","i8a8h"),RAD_STR("act","silu")};auto pw=w.store(api,2,p),ps=w.store(api,3,p);
++ std::vector<int8_t> x(m*k),q(m*half+64,107),qr(m*half);std::vector<float> xs(m*k/group),sc(m*half/group+64,NAN),sr(m*half/group);std::vector<uint16_t> ob(m*half+64,0x7fc1);std::vector<double> ref(m*half);
+  for(auto& v:x)v=(int8_t)((int)(rng()%255)-127);for(auto& s:xs)s=(1+rng()%13)/512.0f;
+  for(int mm=0;mm<m;++mm){std::vector<float> prod(n);
+-  for(int r=0;r<n;++r){double sum=0;for(int g=0;g<k/128;++g){int64_t dot=0;for(int j=0;j<128;++j)dot+=(int)x[mm*k+g*128+j]*w.value(r,g*128+j);sum+=dot*(double)xs[mm*k/128+g]*w.scale(r,g);}prod[r]=fl(bf((float)sum));}
++  for(int r=0;r<n;++r){double sum=0;for(int g=0;g<k/128;++g){int64_t dot=0;for(int j=0;j<128;++j)dot+=(int)x[mm*k+g*128+j]*w.value(r,g*128+j);int sg=g*128/group;sum+=dot*(double)xs[mm*k/group+sg]*w.scale(r,sg);}prod[r]=fl(bf((float)sum));}
+   for(int j=0;j<half;++j)ref[mm*half+j]=fl(bf((prod[j]/(1+std::exp(-prod[j])))*prod[j+half]));
+-  for(int g=0;g<half/128;++g){float v[128],mx=0;for(int j=0;j<128;++j)v[j]=(float)ref[mm*half+g*128+j];fwht(v);for(float z:v)mx=std::max(mx,std::abs(z));float s=mx>0?mx/127:1;sr[mm*half/128+g]=s;for(int j=0;j<128;++j)qr[mm*half+g*128+j]=(int8_t)std::clamp(std::nearbyint(v[j]/s),-127.0f,127.0f);}
++  for(int g=0;g<half/group;++g){float v[256],mx=0;for(int j=0;j<group;++j)v[j]=(float)ref[mm*half+g*group+j];for(int base=0;base<group;base+=128)fwht(v+base);for(int j=0;j<group;++j)mx=std::max(mx,std::abs(v[j]));float s=mx>0?mx/127:1;sr[mm*half/group+g]=s;for(int j=0;j<group;++j)qr[mm*half+g*group+j]=(int8_t)std::clamp(std::nearbyint(v[j]/s),-127.0f,127.0f);}
+  }
+- Dev d;RadTensor t[]={tensor(d.put(x.size(),x.data()),RAD_I8,{m,k}),tensor(d.put(xs.size()*4,xs.data()),RAD_F32,{m,k/128}),tensor(d.put(pw.data.size(),pw.data.data()),pw.desc.dtype,{n,k}),tensor(d.put(ps.data.size(),ps.data.data()),ps.desc.dtype,{n,k/128}),tensor(d.put(q.size(),q.data()),RAD_I8,{m,half}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,half/128}),tensor(d.put(ob.size()*2,ob.data()),RAD_BF16,{m,half})};
++ Dev d;RadTensor t[]={tensor(d.put(x.size(),x.data()),RAD_I8,{m,k}),tensor(d.put(xs.size()*4,xs.data()),RAD_F32,{m,k/group}),tensor(d.put(pw.data.size(),pw.data.data()),pw.desc.dtype,{n,k}),tensor(d.put(ps.data.size(),ps.data.data()),ps.desc.dtype,{n,k/group}),tensor(d.put(q.size(),q.data()),RAD_I8,{m,half}),tensor(d.put(sc.size()*4,sc.data()),RAD_F32,{m,half/group}),tensor(d.put(ob.size()*2,ob.data()),RAD_BF16,{m,half})};
+  RadArgs a{};a.t=t;a.n_t=7;a.p=p.data();a.n_p=p.size();auto fn=sym<RadLaunchFn>(dll,"r3di_gated_gemm");int64_t bytes=sym<RadScratchFn>(dll,"r3di_gated_gemm_scratch")(&a);req(bytes>0&&fn(&a,nullptr)<0,"gated GEMM missing scratch accepted");a.scratch=d.put(bytes);a.scratch_bytes=bytes-1;req(fn(&a,nullptr)<0,"gated GEMM short scratch accepted");a.scratch_bytes=bytes;
+  if(m>1){p[0].ival=1;req(fn(&a,nullptr)<0,"gated GEMM mismatched scratch row count accepted");p[0].ival=m;}
+  rc(fn(&a,nullptr),"gated GEMM");hc(hipDeviceSynchronize());hc(hipMemcpy(q.data(),t[4].data,q.size(),hipMemcpyDeviceToHost));hc(hipMemcpy(sc.data(),t[5].data,sc.size()*4,hipMemcpyDeviceToHost));hc(hipMemcpy(ob.data(),t[6].data,ob.size()*2,hipMemcpyDeviceToHost));compare_bf(ob,ref,.008,1e-5);
+  for(size_t i=0;i<qr.size();++i)req(std::abs((int)q[i]-qr[i])<=1,"gated GEMM quant code mismatch");for(size_t i=qr.size();i<q.size();++i)req(q[i]==107,"gated GEMM code guard");for(size_t i=0;i<sr.size();++i)req(std::isfinite(sc[i])&&std::abs(sc[i]-sr[i])<2e-5+.003*sr[i],"gated GEMM scale mismatch");for(size_t i=sr.size();i<sc.size();++i)req(std::isnan(sc[i]),"gated GEMM scale guard");
+- printf("PASS gated GEMM B%d M%d scale=%s independent CPU pipeline\n",bits,m,group_bf16?"bf16-group":"f32-row");
++ printf("PASS gated GEMM B%d M%d group%d scale=%s independent CPU pipeline\n",bits,m,group,group==256?"iq8r-fallback":(group_bf16?"bf16-group":"f32-row"));
+ }
+ void plain_bf16_test(HMODULE dll,int m,bool logits) {
+  const int n=96,k=5120;std::vector<uint16_t> x(m*k),w(n*k),out(m*n+64,0x7fc1);std::vector<float> fout(m*n+64,NAN);std::vector<double> ref(m*n);
+@@ -339,6 +406,17 @@ int main(int argc,char** argv) {
+    if(std::string(argv[2])=="--audit"){audit_tests(api);return 0;}
+    if(std::string(argv[2])=="--w2bench"){w2_benchmark(r3d);return 0;}
+    if(std::string(argv[2])=="--fusionbench"){for(int m:{1,8})fusion_gated_test(api,dll,m,34816,5120,2,false,false);return 0;}
++   if(std::string(argv[2])=="--iq8r"){
++    for(int m:{1,2,16,17,64,65,129,256})gemm_test(api,8,0,16,m,256,false,256,256);
++    for(int m:{1,65,129,256})gemm_test(api,8,0,16,m,5120,false,256,256);
++    for(bool g:{false,true})for(int m:{1,17,256})quant_test(api,m,5120,g,256);
++    norm_test(dll,1,false,false,0.0f,256);norm_test(dll,25,true,true,0.0f,256);norm_test(dll,256,true,false,1.0f,256);
++    for(int m:{1,16})gated_gemm_test(api,dll,m,8,false,256);
++    signed_logits_test(api,1,2048);signed_logits_test(api,2,256);signed_logits_test(api,17,5120);
++  signed_logits_test(api,1,2048,false);signed_logits_test(api,17,5120,false);
++  signed_logits_test(api,1,2048,false,130560);
++    puts("IQ8R_GROUP256_NUMERICAL_PASS");return 0;
++   }
+    req(std::string(argv[2])=="--dflash","unknown test mode");dflash_tests(dll,r3d);return 0;
+   }
+   for(int m:{1,16,17,25,256})plain_bf16_test(r3d,m,false);for(int m:{1,25})plain_bf16_test(r3d,m,true);
+@@ -347,8 +425,11 @@ int main(int argc,char** argv) {
+   gemm_test(api,2,15,512,65,5120);gemm_test(api,4,16,256,129,5120);
+   for(int run:{256,512})for(int m:{1,2,16,17,64,65,129,256})gemm_test(api,5,16,run,m,256,true);
+   gemm_test(api,5,16,256,1,5120,true);gemm_test(api,5,16,256,65,5120,true);
++  for(int m:{1,2,16,17,64,65,129,256})gemm_test(api,8,0,16,m,256,false,256,256);
++  for(int m:{1,65,129,256})gemm_test(api,8,0,16,m,5120,false,256,256);
+   for(int bits:{3,4})for(int m:{1,16,65,129})gemm_test(api,bits,16,1024,m,256);
+   for(bool g:{false,true})for(int m:{1,17,256})quant_test(api,m,5120,g);
++  for(bool g:{false,true})for(int m:{1,17,256})quant_test(api,m,5120,g,256);
+   for(int bits:{2,3,4})embed_test(api,bits);
+   for(int m:{1,2,7,8,16,17,32,33,48,49,64,65})vocab_test(api,m,256);
+   vocab_test(api,8,5120);
+@@ -358,8 +439,13 @@ int main(int argc,char** argv) {
+   }
+   for(bool i64:{false,true})for(bool b:{false,true})rope_table_test(dll,i64,b);
+   for(int m:{1,25,256})for(bool r:{false,true})for(bool w:{false,true})for(float add:{0.0f,1.0f})norm_test(dll,m,r,w,add);
++  norm_test(dll,1,false,false,0.0f,256);norm_test(dll,25,true,true,0.0f,256);norm_test(dll,256,true,false,1.0f,256);
+   for(int m:{1,16})for(int b:{2,3,4})gated_gemm_test(api,dll,m,b);
+   for(int m:{1,16})gated_gemm_test(api,dll,m,5,true);
++  for(int m:{1,16})gated_gemm_test(api,dll,m,8,false,256);
++  signed_logits_test(api,1,2048);signed_logits_test(api,2,256);signed_logits_test(api,17,5120);
++  signed_logits_test(api,1,2048,false);signed_logits_test(api,17,5120,false);
++  signed_logits_test(api,1,2048,false,130560);
+   fusion_tests(api,dll,r3d);
+   puts("IQR_GPU_QUALIFICATION_PASS");return 0;
+  }catch(const std::exception& e){fprintf(stderr,"FAIL: %s\n",e.what());return 1;}
+diff --git a/libr3diqr/r3di_gemm.hip b/libr3diqr/r3di_gemm.hip
+index 6f500ff..6f47571 100644
+--- a/libr3diqr/r3di_gemm.hip
++++ b/libr3diqr/r3di_gemm.hip
+@@ -37,7 +37,7 @@ __global__ __launch_bounds__(128) void product(Ctx c, const int8_t* x,
+         for(unsigned q=0;q<16;++q) {
+             int d=__builtin_amdgcn_sudot4(true,(int)w[q],true,(int)xv,0,false);
+             if constexpr(HEAD) d=d*128+__builtin_amdgcn_sudot4(true,(int)w[q],true,(int)lv,0,false);
+-            const float sc=xs[(size_t)m*sld+kb]*fold_f32<F>(c,rt*16+q,kb);
++            const float sc=xs[(size_t)m*sld+(kb>>c.scale_shift)]*fold_f32<F>(c,rt*16+q,kb);
+             acc[q]=fmaf((float)d,sc,acc[q]);
+         }
+     }
+@@ -58,28 +58,69 @@ __global__ __launch_bounds__(128) void product(Ctx c, const int8_t* x,
+         } else ((uint16_t*)y)[(size_t)m*yld+rt*16+t]=r3di_bf16(v);
+     }
+ }
++template<class F,bool ROTATE>
++__global__ __launch_bounds__(128) void logits_bf16(Ctx c, const uint16_t* x,
++    float* y, uint32_t xld, uint32_t yld) {
++    using D=Dec<F>;
++    const unsigned t=threadIdx.x,lane=t&31,wave=t>>5,rt=blockIdx.x,m=blockIdx.y;
++    __shared__ float red[NW][16];
++    float acc[16]={};
++    for(unsigned kb=wave;kb<c.nkb;kb+=NW) {
++        auto raw=D::fetch(c,rt,kb,lane,true);
++        uint32_t w[16];D::template rows<false>(raw,c,1.0f,w);
++        const uint2 packed=*(const uint2*)(x+(size_t)m*xld+kb*128+4*lane);
++        float v[4]={__uint_as_float(packed.x<<16),__uint_as_float(packed.x&0xFFFF0000u),
++                    __uint_as_float(packed.y<<16),__uint_as_float(packed.y&0xFFFF0000u)};
++        if constexpr(ROTATE) r3di_hadamard(v,lane);
++#pragma unroll
++        for(unsigned q=0;q<16;++q) {
++            const int8_t* w8=(const int8_t*)&w[q];
++            float dot=(float)w8[0]*v[0];
++            dot=fmaf((float)w8[1],v[1],dot);
++            dot=fmaf((float)w8[2],v[2],dot);
++            dot=fmaf((float)w8[3],v[3],dot);
++            acc[q]=fmaf(dot,fold_f32<F>(c,rt*16+q,kb),acc[q]);
++        }
++    }
++#pragma unroll
++    for(unsigned q=0;q<16;++q) {
++        float v=acc[q];
++#pragma unroll
++        for(int h=16;h>0;h>>=1)v+=__shfl_down(v,h,32);
++        if(lane==0)red[wave][q]=v;
++    }
++    __syncthreads();
++    if(t<16) {
++        float v=red[0][t]+red[1][t];v+=red[2][t];v+=red[3][t];
++        y[(size_t)m*yld+rt*16+t]=v*row_scale<F>(c,rt*16+t);
++    }
++}
+ bool bounded(long long x){return x>0 && x<=INT_MAX;}
+ bool present(const RadTensor* t){return t && t->data;}
+ bool form_ok(const RadTensor* w,const RadTensor* s,long long n,long long k,Form* f) {
+     if(!present(w)||!present(s)||!is_weight_dtype(w->dtype)||!is_scale_dtype(s->dtype))return false;
+     if((w->dtype&kWordMask)!=(s->dtype&kWordMask))return false;
+     *f=form(w->dtype&kWordMask);
+-    if(!built(word(*f)) || (f->lrun!=8 && f->lrun!=9 && f->lrun!=10) || n%(1ll<<f->lrun))return false;
++    const bool run_ok=f->kind==kSigned?f->lrun==0:(f->lrun==8||f->lrun==9||f->lrun==10);
++    if(!built(word(*f))||!run_ok||n%(1ll<<f->lrun))return false;
+     return w->rank==2 && w->shape[0]==n && w->shape[1]==k && r3di_aligned(w->data,256) && r3di_aligned(s->data,4);
+ }
+ template<bool HEAD>
+ int issue(const RadTensor* w,const RadTensor* s,Form f,const int8_t* x,const int8_t* lo,
+-    const float* xs,void* y,uint32_t m,uint32_t n,uint32_t k,uint32_t xld,uint32_t sld,
++    const float* xs,void* y,uint32_t m,uint32_t n,uint32_t k,uint32_t group,uint32_t xld,uint32_t sld,
+     uint32_t yld,const int32_t* ids,int32_t off,uint32_t vocab,RadStream stream,
+     void* scratch=nullptr) {
+-    Ctx c{};c.W=(const uint8_t*)w->data;c.S=(const uint8_t*)s->data;c.N=n;c.nkb=k/128;c.run_tiles=(1u<<f.lrun)/16;
++    Ctx c{};c.W=(const uint8_t*)w->data;c.S=(const uint8_t*)s->data;c.N=n;c.nkb=k/128;
++    c.snk=k/group;c.scale_shift=group==256;c.run_tiles=(1u<<f.lrun)/16;
+ #define GO(kind,b,lv,l,rb,sc) \
+     if(kernel_word(word(f))==FormT<kind,b,lv,l,rb,sc>::word()) { \
+         using F=FormT<kind,b,lv,l,rb,sc>; \
+         if constexpr(!HEAD) { \
+             if(m==1) { \
+-                if(n>=4096)return R3DI_EMIT(stream,(iqr_gemv<F,4>),dim3(n/16),dim3(128),0,c,x,xs,(uint16_t*)y,GatedOut{}); \
+-                return R3DI_EMIT(stream,(iqr_gemv<F,8>),dim3(n/16),dim3(256),0,c,x,xs,(uint16_t*)y,GatedOut{}); \
++                if constexpr(F::KIND==kTrellisMad) { \
++                    if(n>=4096)return R3DI_EMIT(stream,(iqr_gemv<F,4>),dim3(n/16),dim3(128),0,c,x,xs,(uint16_t*)y,GatedOut{}); \
++                    return R3DI_EMIT(stream,(iqr_gemv<F,8>),dim3(n/16),dim3(256),0,c,x,xs,(uint16_t*)y,GatedOut{}); \
++                } \
+             } \
+             if(m>64 && n%128==0 && yld==n) { \
+                 IqrPre<F> pre{};pre.c=c;pre.fragp=(uint8_t*)scratch; \
+@@ -109,10 +150,12 @@ extern "C" int r3di_gemm(const RadArgs* a,RadStream stream) {
+     if(x->dtype!=RAD_I8||xs->dtype!=RAD_F32||y->dtype!=RAD_BF16)return RAD_E_DTYPE;
+     if(x->rank!=2||xs->rank!=2||w->rank!=2||y->rank<2)return RAD_E_SHAPE;
+     long long m=x->shape[0],k=w->shape[1],n=w->shape[0];
++    const long long group=r3di_geti_or(a,"group",128);
++    if((group!=128&&group!=256)||k%group)return RAD_E_SHAPE;
+     if(!bounded(m)||m>65535||!bounded(n)||!bounded(k)||n%16||k%256||x->shape[1]!=k)return RAD_E_SHAPE;
+-    if(y->shape[0]!=m||r3di_numel(y)!=m*n||xs->shape[0]!=m||xs->shape[1]!=k/128)return RAD_E_SHAPE;
++    if(y->shape[0]!=m||r3di_numel(y)!=m*n||xs->shape[0]!=m||xs->shape[1]!=k/group)return RAD_E_SHAPE;
+     long long xld=r3di_row_pitch(x),sld=r3di_row_pitch(xs),yld=r3di_row_pitch(y);
+-    if(xld<k||sld<k/128||yld<n||xld%4||!bounded(xld)||!bounded(sld)||!bounded(yld))return RAD_E_STRIDE;
++    if(xld<k||sld<k/group||yld<n||xld%4||!bounded(xld)||!bounded(sld)||!bounded(yld))return RAD_E_STRIDE;
+     if(!r3di_aligned(x->data,4)||!r3di_aligned(xs->data,4)||!r3di_aligned(y->data,2))return RAD_E_ALIGN;
+     Form f;if(!form_ok(w,ws,n,k,&f))return RAD_E_DTYPE;
+     if(m>64 && n%128==0 && yld==n) {
+@@ -121,13 +164,41 @@ extern "C" int r3di_gemm(const RadArgs* a,RadStream stream) {
+         if(!r3di_aligned(y->data,16)||(f.scale==kBf16&&!r3di_aligned(ws->data,16)))return RAD_E_ALIGN;
+     }
+     return issue<false>(w,ws,f,(const int8_t*)x->data,nullptr,(const float*)xs->data,y->data,
+-        (uint32_t)m,(uint32_t)n,(uint32_t)k,(uint32_t)xld,(uint32_t)sld,(uint32_t)yld,nullptr,0,0,stream,a->scratch);
++        (uint32_t)m,(uint32_t)n,(uint32_t)k,(uint32_t)group,(uint32_t)xld,(uint32_t)sld,(uint32_t)yld,nullptr,0,0,stream,a->scratch);
++}
++
++extern "C" int r3di_logits(const RadArgs* a,RadStream stream) {
++    if(!a||r3di_geti_or(a,"chain",0))return RAD_E_INVAL;
++    const auto x=r3di_opt(a,0),w=r3di_opt(a,1),y=r3di_opt(a,2);
++    if(!present(x)||!present(w)||!present(y))return RAD_E_INVAL;
++    if(x->dtype!=RAD_BF16||y->dtype!=RAD_F32||!is_weight_dtype(w->dtype))return RAD_E_DTYPE;
++    if(x->rank!=2||w->rank!=2||y->rank<2)return RAD_E_SHAPE;
++    const long long m=x->shape[0],n=w->shape[0],k=w->shape[1];
++    if(!bounded(m)||m>65535||!bounded(n)||!bounded(k)||n%16||k%128||
++       x->shape[1]!=k||y->shape[0]!=m||r3di_numel(y)!=m*n)return RAD_E_SHAPE;
++    const long long xld=r3di_row_pitch(x),yld=r3di_row_pitch(y);
++    if(xld<k||yld<n||xld%4||!bounded(xld)||!bounded(yld))return RAD_E_STRIDE;
++    if(!r3di_aligned(x->data,16)||!r3di_aligned(w->data,256)||!r3di_aligned(y->data,16))return RAD_E_ALIGN;
++    const Form f=form(w->dtype&kWordMask);
++    using F=FormT<kSigned,8,0,0,0,kBf16>;
++    Form base=f;base.rot=0;
++    if(kernel_word(word(base))!=F::word()||!built(word(base))||f.lrun!=0||f.rot>1)return RAD_E_DTYPE;
++    const int64_t wb=weight_bytes(f,n,k);
++    Ctx c{};c.W=(const uint8_t*)w->data;c.S=c.W+wb;c.N=(uint32_t)n;
++    c.nkb=(uint32_t)k/128;c.snk=c.nkb;c.scale_shift=0;c.run_tiles=1;
++    if(f.rot)return R3DI_EMIT(stream,(logits_bf16<F,true>),dim3((uint32_t)n/16,(uint32_t)m),dim3(128),0,
++        c,(const uint16_t*)x->data,(float*)y->data,(uint32_t)xld,(uint32_t)yld);
++    return R3DI_EMIT(stream,(logits_bf16<F,false>),dim3((uint32_t)n/16,(uint32_t)m),dim3(128),0,
++        c,(const uint16_t*)x->data,(float*)y->data,(uint32_t)xld,(uint32_t)yld);
+ }
+ 
+ extern "C" int64_t r3di_gated_gemm_scratch(const RadArgs*);
+ extern "C" int r3di_gated_gemm_fallback(const RadArgs*,RadStream);
+ extern "C" int r3di_gated_gemm(const RadArgs* a,RadStream stream) {
+     if(!a||a->n_t<6||r3di_geti_or(a,"chain",0))return RAD_E_INVAL;
++    /* Keep IQ8R's first implementation on the qualified unfused composition: paired GEMM,
++     * then one group-256 gated quantiser. The last-arriver fused epilogue stays group-128 only. */
++    if(r3di_geti_or(a,"group",128)==256)return r3di_gated_gemm_fallback(a,stream);
+     const auto x=r3di_opt(a,0),xs=r3di_opt(a,1),w=r3di_opt(a,2),ws=r3di_opt(a,3);
+     const auto q=r3di_opt(a,4),sc=r3di_opt(a,5),yb=r3di_opt(a,6);
+     if(!present(x)||!present(xs)||!present(w)||!present(q)||!present(sc))return RAD_E_INVAL;
+@@ -161,14 +232,16 @@ extern "C" int r3di_gated_gemm(const RadArgs* a,RadStream stream) {
+     go.cnt=r3di::keyed_block(r3di::Keyed::SplitFp8,stream,q->data,8192*sizeof(unsigned));
+     if(!go.cnt)return r3di_gated_gemm_fallback(a,stream);
+     Ctx c{};c.W=(const uint8_t*)w->data;c.S=(const uint8_t*)ws->data;
+-    c.N=(uint32_t)n;c.nkb=(uint32_t)k/128;c.run_tiles=(1u<<f.lrun)/16;
++    c.N=(uint32_t)n;c.nkb=(uint32_t)k/128;c.snk=c.nkb;c.scale_shift=0;c.run_tiles=(1u<<f.lrun)/16;
+     const auto xp=(const int8_t*)x->data;const auto sp=(const float*)xs->data;
+ #define GO(kind,b,lv,l,rb,scf) \
+     if(kernel_word(word(f))==FormT<kind,b,lv,l,rb,scf>::word()) { \
+         using F=FormT<kind,b,lv,l,rb,scf>; \
+         if(m==1) { \
+-            if(n>=4096)return R3DI_EMIT(stream,(iqr_gemv<F,4,true>),dim3(h/16),dim3(256),0,c,xp,sp,(uint16_t*)nullptr,go); \
+-            return R3DI_EMIT(stream,(iqr_gemv<F,8,true>),dim3(h/16),dim3(512),0,c,xp,sp,(uint16_t*)nullptr,go); \
++            if constexpr(F::KIND==kTrellisMad) { \
++                if(n>=4096)return R3DI_EMIT(stream,(iqr_gemv<F,4,true>),dim3(h/16),dim3(256),0,c,xp,sp,(uint16_t*)nullptr,go); \
++                return R3DI_EMIT(stream,(iqr_gemv<F,8,true>),dim3(h/16),dim3(512),0,c,xp,sp,(uint16_t*)nullptr,go); \
++            } else return r3di_gated_gemm_fallback(a,stream); \
+         } \
+         return R3DI_EMIT(stream,(iqr_narrow<F,true>),dim3(h/16),dim3(256),0,c,xp,sp,(uint16_t*)nullptr, \
+             (uint32_t)m,(uint32_t)n,(uint32_t)xld,(uint32_t)xsld,0u,go); \
+diff --git a/libr3diqr/r3di_gemv.h b/libr3diqr/r3di_gemv.h
+index 82058ea..e9fdd38 100644
+--- a/libr3diqr/r3di_gemv.h
++++ b/libr3diqr/r3di_gemv.h
+@@ -41,7 +41,7 @@ __global__ __launch_bounds__((GATED?2:1)*KW*32) void iqr_gemv(Ctx c,const int8_t
+             int v=bias;
+ #pragma unroll
+             for(int e=0;e<4;++e)v=__builtin_amdgcn_sudot4(false,(int)hash[q][e],true,(int)xx[e],v,false);
+-            const float scale=xs[kb]*fold_f32<F>(c,rt*16+q,kb);
++            const float scale=xs[kb>>c.scale_shift]*fold_f32<F>(c,rt*16+q,kb);
+             acc[q]=fmaf(float(v),scale,acc[q]);
+         }
+         if(kb+KW<c.nkb)cur=next;
+diff --git a/libr3diqr/r3di_iqr.h b/libr3diqr/r3di_iqr.h
+index 5237e3a..5f2cc5c 100644
+--- a/libr3diqr/r3di_iqr.h
++++ b/libr3diqr/r3di_iqr.h
+@@ -2,9 +2,10 @@
+  * reordered for the GEMMs that decode them, never widened. Pure C++ (no HIP), shared by the layout
+  * hooks (r3di_iqr_layout.cpp) and the kernels (r3di_gemm_iqr.hip).
+  *
+- * Every form is an int8 value per weight times a scale per (row, 128 K), the int8 grid IQ8R's GEMMs
+- * read, and every form's int8 value is a function of its codes alone, so a kernel decodes it where
+- * it reads it:
++ * Every form is an int8 value per weight times a scale per (row, 128 K), except signed IQ8R's
++ * group-256 form: its u8 × bf16 levels are folded to one bf16 scale per (row, 256 K) at relayout,
++ * while its codes and FWHT units remain 128 columns wide. The int8 grid IQ8R's GEMMs read, and
++ * every form's int8 value is a function of its codes alone, so a kernel decodes it where it reads it:
+  *   - Signed   iB codes, the value itself (B = 2..7);
+  *   - Zero     uB codes less a zero per (row, 128) (u6 codes under a u6 zero in IQ6R);
+  *   - Table    uB codes indexing a table of up to 2^B int8 values (IQR-V1's scalar codebooks);
+@@ -29,8 +30,8 @@
+  *
+  * ---- the codes: lane segments ------------------------------------------------------------------
+  *
+- * The unit is a 16-row x 128-K tile, one scale block of one 16-row tile (tile rt, block kb at unit
+- * rt * K/128 + kb). A unit is 32 lane segments of lane_bits() each, back to back: lane l holds
++ * The unit is a 16-row x 128-K tile (tile rt, block kb at unit rt * K/128 + kb), independent of the
++ * scale group. A unit is 32 lane segments of lane_bits() each, back to back: lane l holds
+  * columns 4l .. 4l + 3 of the block for the tile's 16 rows, so a lane's four values of a row are
+  * one sudot4 against four activation bytes, and a 16-row x 128-K int8 tile in WMMA fragment order
+  * is one LDS transpose away (r3di_iqr_dec.h). Within a segment:
+@@ -50,7 +51,7 @@
+  * Trellis: 2^L; TrellisMad: A and B alone as two u32, the values being computed from them where
+  * they are read and the stored table regenerated on the way back) or, for Zero, its zero plane as
+  * u8 in the scale order below. The scale buffer is
+- * tile-major, [N/16][K/128][16]: the 16 rows of a tile side by side for one 128-K block, as the
++ * tile-major, [N/16][K/group][16]: the 16 rows of a tile side by side for one scale block, as the
+  * int8 GEMMs' (r3di_fp8_layout.cpp): bf16, or E4M3 bytes followed at s2_off() by the second level as
+  * f32 (one, or one a row) and, with rb > 1, at blk_off() the bf16 block scale B per [N/rb][K/128].
+  */
+@@ -167,7 +168,8 @@ R3DI_IQR_HD constexpr int64_t tile_major(int64_t r, int64_t kb, int64_t nkb) {
+  X(kTrellisMad, 4, 0, 16, 0, kRowF32) \
+  X(kTrellisMad, 5, 0, 16, 0, kRowF32) \
+  X(kTrellisMad, 6, 0, 16, 0, kRowF32) \
+- X(kTrellisMad, 5, 0, 16, 0, kBf16)
++ X(kTrellisMad, 5, 0, 16, 0, kBf16) \
++ X(kSigned, 8, 0, 0, 0, kBf16)
+ 
+ R3DI_IQR_HD constexpr uint32_t kernel_word(uint32_t w) {
+     return word(Form{ form(w).kind, form(w).bits, form(w).lv, form(w).L, form(w).lrb,
+diff --git a/libr3diqr/r3di_iqr_dec.h b/libr3diqr/r3di_iqr_dec.h
+index a2268cc..d0e2dbc 100644
+--- a/libr3diqr/r3di_iqr_dec.h
++++ b/libr3diqr/r3di_iqr_dec.h
+@@ -42,6 +42,8 @@ struct Ctx {
+     const uint8_t* S;       /* the scale buffer */
+     const int8_t* tab;      /* the form's table, staged in LDS */
+     uint32_t N, nkb;
++    uint32_t snk;           /* scale groups a row: nkb at group 128, nkb / 2 at group 256 */
++    uint32_t scale_shift;   /* 0: one scale per 128 K; 1: one per two FWHT128 blocks */
+     uint32_t run_tiles;     /* a trellis run's 16-row tiles */
+ };
+ 
+@@ -110,12 +112,13 @@ __device__ __forceinline__ uint32_t bf16_bits(float x) {
+ /* A row's own scale for 128-K block kb, as bf16 bits. */
+ template <class F>
+ __device__ __forceinline__ uint32_t own_scale(const Ctx& c, uint32_t r, uint32_t kb) {
+-    const size_t i = ((size_t)(r / 16u) * c.nkb + kb) * 16u + r % 16u;
++    const uint32_t sk = kb >> c.scale_shift;
++    const size_t i = ((size_t)(r / 16u) * c.snk + sk) * 16u + r % 16u;
+     if constexpr (F::SC == kBf16) {
+         return ((const uint16_t*)c.S)[i];
+     } else {
+         constexpr Form f{ F::KIND, F::B, F::LV, F::L, F::LRB, F::SC, 0 };
+-        const float* s2 = (const float*)(c.S + s2_off(f, c.N, (int64_t)c.nkb * 128));
++        const float* s2 = (const float*)(c.S + s2_off(f, c.N, (int64_t)c.snk * 128));
+         return bf16_bits(s2[F::SC == kE4m3Row ? r : 0u] * e4m3(c.S[i]));
+     }
+ }
+@@ -124,8 +127,8 @@ template <class F>
+ __device__ __forceinline__ uint32_t fold_scale(const Ctx& c, uint32_t r, uint32_t kb) {
+     if constexpr (F::LRB != 0) {
+         constexpr Form f{ F::KIND, F::B, F::LV, F::L, F::LRB, F::SC, 0 };
+-        const uint16_t* bp = (const uint16_t*)(c.S + blk_off(f, c.N, (int64_t)c.nkb * 128));
+-        return bp[(size_t)(r >> F::LRB) * c.nkb + kb];
++        const uint16_t* bp = (const uint16_t*)(c.S + blk_off(f, c.N, (int64_t)c.snk * 128));
++        return bp[(size_t)(r >> F::LRB) * c.snk + (kb >> c.scale_shift)];
+     } else {
+         return own_scale<F>(c, r, kb);
+     }
+@@ -138,7 +141,7 @@ __device__ __forceinline__ float fold_f32(const Ctx& c, uint32_t r, uint32_t kb)
+     if constexpr (F::SC == kRowF32) {
+         constexpr Form f{ F::KIND, F::B, F::LV, F::L, F::LRB, F::SC, 0 };
+         (void)r;
+-        return ((const float*)(c.S + cf_off(f, c.N, (int64_t)c.nkb * 128)))[kb];
++        return ((const float*)(c.S + cf_off(f, c.N, (int64_t)c.snk * 128)))[kb >> c.scale_shift];
+     } else {
+         return bscale(fold_scale<F>(c, r, kb));
+     }
+diff --git a/libr3diqr/r3di_iqr_layout.cpp b/libr3diqr/r3di_iqr_layout.cpp
+index dcced43..56142d0 100644
+--- a/libr3diqr/r3di_iqr_layout.cpp
++++ b/libr3diqr/r3di_iqr_layout.cpp
+@@ -52,7 +52,7 @@ int signed_bits(uint32_t dt) {
+ 
+ /* The scale plane a form reads: one bf16 per [1 x 128], or E4M3 per [1 x 128] under an f32 or bf16
+  * second level for the tensor or the row. */
+-bool scale_form(const RadEncoding* enc, int want_planes, uint32_t* out) {
++bool scale_form(const RadEncoding* enc, int want_planes, uint32_t* out, int64_t group = 128) {
+     const RadEncPlane* sc = rad_enc_plane(enc, "scale");
+     const RadEncPlane* s2 = rad_enc_plane(enc, "scale.1");
+     /* one f32 a row (block [1 x whole]), with a "scale.col" f32 a [whole x 128] or none */
+@@ -66,6 +66,18 @@ bool scale_form(const RadEncoding* enc, int want_planes, uint32_t* out) {
+         *out = kRowF32;
+         return true;
+     }
++    if (group == 256) {
++        /* IQ8R: u8 per (row, 256) under one bf16 scale a row. Relayout folds the two levels
++         * into the same bf16 tile-major scale buffer used by the group-128 kernels. */
++        if (!sc || sc->kind != RAD_PLANE_TILED || sc->block[0] != 1 || sc->block[1] != 256 ||
++            sc->dtype != RAD_U8 || !s2 || s2->kind != RAD_PLANE_TILED ||
++            s2->dtype != RAD_BF16 || s2->block[0] != 1 || s2->block[1] != 0 ||
++            enc->n_planes != want_planes + 1)
++            return false;
++        *out = kBf16;
++        return true;
++    }
++    if (group != 128) return false;
+     if (!sc || sc->kind != RAD_PLANE_TILED || sc->block[0] != 1 || sc->block[1] != 128) return false;
+     if (!s2) {
+         if (sc->dtype != RAD_BF16 || enc->n_planes != want_planes) return false;
+@@ -82,10 +94,11 @@ bool scale_form(const RadEncoding* enc, int want_planes, uint32_t* out) {
+ 
+ /* Which IQR form `enc` is at transform `tr`, and the entries its table holds. Int8 codes are not
+  * one: the int8 GEMMs read them as they are. */
+-bool classify(const RadEncoding* enc, const char* tr, Form* f, int64_t* entries) {
++bool classify(const RadEncoding* enc, const char* tr, Form* f, int64_t* entries, int64_t group = 128) {
+     *f = Form{};
+     *entries = 0;
+     if (!enc || std::strncmp(enc->transform, tr, RAD_ENC_STR) != 0) return false;
++    if (group != 128 && !rad_enc_is(enc, "affine")) return false;
+     const RadEncPlane& cp = enc->plane[0];
+     if (std::strncmp(cp.role, "codes", RAD_ENC_STR) != 0) return false;
+     if (rad_enc_is(enc, "trellis")) {
+@@ -132,6 +145,12 @@ bool classify(const RadEncoding* enc, const char* tr, Form* f, int64_t* entries)
+         *entries = gr->extent[0];
+         return true;
+     }
++    if (cp.dtype == RAD_I8 && cp.block[1] == 1) {
++        if (!scale_form(enc, 2, &sc, group) || sc != kBf16) return false;
++        f->kind = kSigned;
++        f->bits = 8;
++        return true;
++    }
+     if (const int b = signed_bits(cp.dtype)) {
+         if (!scale_form(enc, 2, &sc) || sc != kBf16) return false;
+         f->kind = kSigned; f->bits = (uint32_t)b;
+@@ -159,7 +178,7 @@ bool classify(const RadEncoding* enc, const char* tr, Form* f, int64_t* entries)
+     return false;
+ }
+ 
+-struct Geom { long long N, K, nkb; };
++struct Geom { long long N, K, nkb, group; };
+ 
+ /* tcq_code=mad's value of state `st`: bytesum((st * A + B) mod 2^32 & 0x3F3F3F3F) - 126, the
+  * product from the low 24 bits of each factor (libquant's grid_tcq_mad_values). */
+@@ -172,9 +191,10 @@ int geom(const RadParam* p, int n_p, Geom* g) {
+     g->N = r3di_pgeti_or(p, n_p, "N", 0);
+     g->K = r3di_pgeti_or(p, n_p, "K", 0);
+     if (g->N <= 0 || g->K <= 0) return RAD_E_SHAPE;
+-    if (r3di_pgeti_or(p, n_p, "group", 128) != 128) return RAD_E_SHAPE;
+-    if (g->N % 16 || g->K % 128) return RAD_E_SHAPE;
+-    g->nkb = g->K / 128;
++    g->group = r3di_pgeti_or(p, n_p, "group", 128);
++    if (g->group != 128 && g->group != 256) return RAD_E_SHAPE;
++    if (g->N % 16 || g->K % g->group) return RAD_E_SHAPE;
++    g->nkb = g->K / g->group;
+     return RAD_OK;
+ }
+ 
+@@ -219,7 +239,7 @@ int weight_view(const RadParam* p, int n_p, const RadEncoding* enc, const int* s
+     if (rc != RAD_OK) return rc;
+     const char* d = r3di_pgets(p, n_p, "dtype");
+     const bool rot = d && std::strcmp(d, "i8a8h") == 0;
+-    if (!classify(enc, rot ? "fwht128" : "", f, entries) || !built(word(*f))) return RAD_E_DTYPE;
++    if (!classify(enc, rot ? "fwht128" : "", f, entries, g->group) || !built(word(*f))) return RAD_E_DTYPE;
+     if (!planes_of(enc, sel, pl, n, v) || !v->codes) return RAD_E_SHAPE;
+     const bool aux = f->kind != kSigned;
+     if (aux != (v->aux != nullptr) || (f->kind == kTrellisMad) != (v->mad != nullptr))
+@@ -354,6 +374,7 @@ int weight_relayout(const Form& f, const Geom& g, int64_t entries, const Planes&
+     const uint8_t* c0p = (const uint8_t*)v.codes->data;
+     const uint8_t* end = c0p + rb * g.N;
+     const long long ub = unit_bytes(f), lb = lane_bits(f) / 8;
++    const long long nkb = g.K / 128; /* codes keep FWHT128 units; only scales use g.group */
+     /* Which codes refuse, for the forms whose check is the code alone. */
+     std::vector<uint8_t> refuse;
+     if (f.kind == kSigned || f.kind == kTable || f.kind == kGrid) {
+@@ -372,11 +393,11 @@ int weight_relayout(const Form& f, const Geom& g, int64_t entries, const Planes&
+             /* A trellis tile is a transpose of its codes, done a unit at a time in vector
+              * registers (r3di_hsimd.h). */
+             if (tr) {
+-                r3di_hsimd::iqr_trellis_tile(rows, rb, B, g.nkb, d + rt * g.nkb * ub);
++                r3di_hsimd::iqr_trellis_tile(rows, rb, B, nkb, d + rt * nkb * ub);
+                 continue;
+             }
+-            for (long long kb = 0; kb < g.nkb; ++kb) {
+-                uint8_t* u = d + (rt * g.nkb + kb) * ub;
++            for (long long kb = 0; kb < nkb; ++kb) {
++                uint8_t* u = d + (rt * nkb + kb) * ub;
+                 if (f.kind == kZero)
+                     for (int r = 0; r < 16; ++r)
+                         zero[r] = (int)rad_load_bits(r3di_enc::row(*v.aux, rt * 16 + r), zb, kb);
+@@ -473,7 +494,14 @@ int weight_unrelayout(const Form& f, const Geom& g, int64_t entries, const Plane
+ /* The bf16 bits of a row's scale for block kb: the plane's own, or the E4M3 times its second level
+  * rounded to nearest even (libquant's grid_tcq_settle). */
+ uint16_t own_scale(const Form& f, const Planes& v, long long r, long long kb) {
+-    if (f.scale == kBf16) return ((const uint16_t*)r3di_enc::row(*v.scale, r))[kb];
++    if (f.scale == kBf16 && !v.scale2) return ((const uint16_t*)r3di_enc::row(*v.scale, r))[kb];
++    if (f.scale == kBf16) {
++        const float x = (float)r3di_enc::row(*v.scale, r)[kb] *
++                        rad_load_f32(v.scale2->data, v.scale2->dtype, r);
++        uint32_t u;
++        std::memcpy(&u, &x, 4);
++        return (uint16_t)((u + 0x7fff + ((u >> 16) & 1)) >> 16);
++    }
+     const uint8_t e = r3di_enc::row(*v.scale, r)[kb];
+     const float s2 = rad_load_f32(v.scale2->data, v.scale2->dtype, f.scale == kE4m3Row ? r : 0);
+     const float x = s2 * rad_fp8e4m3_to_f32(e);
+@@ -490,7 +518,7 @@ int scale_view(const RadParam* p, int n_p, const RadEncoding* enc, const int* se
+     const char* d = r3di_pgets(p, n_p, "dtype");
+     const bool rot = d && std::strcmp(d, "i8a8h") == 0;
+     int64_t entries = 0;
+-    if (!classify(enc, rot ? "fwht128" : "", f, &entries) || !built(word(*f))) return RAD_E_DTYPE;
++    if (!classify(enc, rot ? "fwht128" : "", f, &entries, g->group) || !built(word(*f))) return RAD_E_DTYPE;
+     if (!planes_of(enc, sel, pl, n, v) || !v->scale || v->codes || v->aux) return RAD_E_SHAPE;
+     if (f->scale == kRowF32) {
+         if (v->scale2 || !r3di_enc::dims(*v->scale, g->N, 1)) return RAD_E_SHAPE;
+@@ -498,16 +526,17 @@ int scale_view(const RadParam* p, int n_p, const RadEncoding* enc, const int* se
+         if ((rad_enc_plane(enc, "scale.col") != nullptr) != (v->colf != nullptr)) return RAD_E_SHAPE;
+         return RAD_OK;
+     }
+-    if ((f->scale != kBf16) != (v->scale2 != nullptr)) return RAD_E_SHAPE;
++    const bool folded_iq8r = f->scale == kBf16 && v->scale2 && v->scale->dtype == RAD_U8;
++    if ((f->scale != kBf16) != (v->scale2 != nullptr) && !folded_iq8r) return RAD_E_SHAPE;
+     if (!r3di_enc::dims(*v->scale, g->N, g->nkb)) return RAD_E_SHAPE;
+     if (v->scale2 && (v->scale2->rank != 2 || v->scale2->shape[1] != 1 ||
+-                      v->scale2->shape[0] != (f->scale == kE4m3Row ? g->N : 1)))
++                      v->scale2->shape[0] != ((f->scale == kE4m3Row || folded_iq8r) ? g->N : 1)))
+         return RAD_E_SHAPE;
+     return RAD_OK;
+ }
+ 
+ int scale_relayout(const Form& f, const Geom& g, const Planes& v, uint8_t* d, int64_t bytes) {
+-    if (bytes != scale_bytes(f, g.N, g.K) || !v.scale->data) return RAD_E_SHAPE;
++    if (bytes != scale_bytes(f, g.N, g.nkb * 128) || !v.scale->data) return RAD_E_SHAPE;
+     std::memset(d, 0, (size_t)bytes);
+     if (f.scale == kRowF32) {
+         float* rs = (float*)d;
+@@ -520,7 +549,8 @@ int scale_relayout(const Form& f, const Geom& g, const Planes& v, uint8_t* d, in
+     for (long long r = 0; r < g.N; ++r)
+         for (long long kb = 0; kb < g.nkb; ++kb) {
+             const long long i = tile_major(r, kb, g.nkb);
+-            if (f.scale == kBf16) ((uint16_t*)d)[i] = ((const uint16_t*)r3di_enc::row(*v.scale, r))[kb];
++            if (f.scale == kBf16 && v.scale2) ((uint16_t*)d)[i] = own_scale(f, v, r, kb);
++            else if (f.scale == kBf16) ((uint16_t*)d)[i] = ((const uint16_t*)r3di_enc::row(*v.scale, r))[kb];
+             else d[i] = r3di_enc::row(*v.scale, r)[kb];
+         }
+     if (f.scale != kBf16) {
+@@ -544,7 +574,9 @@ int scale_relayout(const Form& f, const Geom& g, const Planes& v, uint8_t* d, in
+ 
+ int scale_unrelayout(const Form& f, const Geom& g, const Planes& v, const uint8_t* s,
+                      int64_t bytes) {
+-    if (bytes != scale_bytes(f, g.N, g.K) || !v.scale->data) return RAD_E_SHAPE;
++    if (bytes != scale_bytes(f, g.N, g.nkb * 128) || !v.scale->data) return RAD_E_SHAPE;
++    /* IQ8R's folded bf16 product cannot be separated back into its u8 and bf16 levels. */
++    if (f.scale == kBf16 && v.scale2) return RAD_E_UNSUPPORTED;
+     if (f.scale == kRowF32) {
+         const float* rs = (const float*)s;
+         const float* cf = (const float*)(s + cf_off(f, g.N, g.K));
+@@ -598,7 +630,7 @@ extern "C" int r3di_rad_layout_iqr(const RadParam* p, int n_p, int operand, cons
+     if (operand == IL_BSCALE) {
+         const int rc = scale_view(p, n_p, enc, sel, pl, n, &g, &f, &v);
+         if (rc != RAD_OK) return rc;
+-        lfill(out, "r3di.iqr.s", R3DI_DT_IQR_S | word(f), g.N, g.nkb, scale_bytes(f, g.N, g.K));
++        lfill(out, "r3di.iqr.s", R3DI_DT_IQR_S | word(f), g.N, g.nkb, scale_bytes(f, g.N, g.nkb * 128));
+         return RAD_OK;
+     }
+     return RAD_E_UNSUPPORTED;
+@@ -648,6 +680,77 @@ extern "C" int r3di_rad_unrelayout_iqr(const RadParam* p, int n_p, int operand,
+     return RAD_E_UNSUPPORTED;
+ }
+ 
++/* ==================================================================== signed FWHT128 logits head
++ *
++ * logits_gemm has one weight operand, unlike gemm_nt_q's separate code and scale operands. Keep
++ * the established packed code layout and append its tile-major BF16 scales in the same allocation.
++ * Only the affine signed-int8 group-128 head is admitted, either untransformed or FWHT128-rotated;
++ * plain BF16 and unrelated quantised heads must continue to their own implementations. */
++namespace {
++int signed_logits_view(const RadParam* p, int n_p, int operand, const RadEncoding* enc,
++                       const int* sel, const RadTensor* pl, int n, Geom* g, Form* f, Planes* v) {
++    if (operand != 1) return RAD_E_UNSUPPORTED;
++    RadParam q[4]{};
++    q[0].key = "N"; q[0].kind = RAD_P_INT; q[0].ival = r3di_pgeti_or(p, n_p, "n_vocab", 0);
++    q[1].key = "K"; q[1].kind = RAD_P_INT; q[1].ival = r3di_pgeti_or(p, n_p, "n_embd", 0);
++    q[2].key = "group"; q[2].kind = RAD_P_INT; q[2].ival = 128;
++    q[3].key = "dtype"; q[3].kind = RAD_P_STR; q[3].sval = "i8a8h";
++    int rc = geom(q, 4, g);
++    if (rc != RAD_OK) return rc;
++    int64_t entries = 0;
++    const bool rot = enc && std::strncmp(enc->transform, "fwht128", RAD_ENC_STR) == 0;
++    if (enc && enc->transform[0] && !rot) return RAD_E_DTYPE;
++    if (!classify(enc, rot ? "fwht128" : "", f, &entries, 128) || f->kind != kSigned || f->bits != 8 ||
++        f->scale != kBf16 || f->lrun != 0 || !built(word(*f))) return RAD_E_DTYPE;
++    f->rot = rot ? 1u : 0u;
++    if (!planes_of(enc, sel, pl, n, v) || !v->codes || !v->scale || v->scale2 || v->aux ||
++        v->mad || v->colf) return RAD_E_SHAPE;
++    if (!r3di_enc::dims(*v->codes, g->N, g->K) ||
++        !r3di_enc::dims(*v->scale, g->N, g->K / 128)) return RAD_E_SHAPE;
++    return RAD_OK;
++}
++}
++
++extern "C" int r3di_rad_layout_iqr_signed_logits(const RadParam* p, int n_p, int operand,
++                                                  const RadEncoding* enc, const int* sel,
++                                                  const RadTensor* pl, int n, RadLayout* out) {
++    if (!out) return RAD_E_INVAL;
++    Geom g; Form f; Planes v;
++    int rc = signed_logits_view(p, n_p, operand, enc, sel, pl, n, &g, &f, &v);
++    if (rc != RAD_OK) return rc;
++    lfill(out, "r3di.iqr.signed-logits", R3DI_DT_IQR_W | word(f), g.N, g.K,
++          weight_bytes(f, g.N, g.K) + scale_bytes(f, g.N, g.K));
++    return RAD_OK;
++}
++
++extern "C" int r3di_rad_relayout_iqr_signed_logits(const RadParam* p, int n_p, int operand,
++                                                    const RadEncoding* enc, const int* sel,
++                                                    const RadTensor* pl, int n, void* dst,
++                                                    int64_t dst_bytes) {
++    Geom g; Form f; Planes v;
++    int rc = signed_logits_view(p, n_p, operand, enc, sel, pl, n, &g, &f, &v);
++    if (rc != RAD_OK) return rc;
++    const int64_t wb = weight_bytes(f, g.N, g.K), sb = scale_bytes(f, g.N, g.K);
++    if (dst_bytes != wb + sb) return RAD_E_SHAPE;
++    rc = weight_relayout(f, g, 0, v, (uint8_t*)dst, wb);
++    if (rc != RAD_OK) return rc;
++    return scale_relayout(f, g, v, (uint8_t*)dst + wb, sb);
++}
++
++extern "C" int r3di_rad_unrelayout_iqr_signed_logits(const RadParam* p, int n_p, int operand,
++                                                      const RadEncoding* enc, const int* sel,
++                                                      const void* src, int64_t src_bytes,
++                                                      const RadTensor* pl, int n) {
++    Geom g; Form f; Planes v;
++    int rc = signed_logits_view(p, n_p, operand, enc, sel, pl, n, &g, &f, &v);
++    if (rc != RAD_OK) return rc;
++    const int64_t wb = weight_bytes(f, g.N, g.K), sb = scale_bytes(f, g.N, g.K);
++    if (src_bytes != wb + sb) return RAD_E_SHAPE;
++    rc = weight_unrelayout(f, g, 0, v, (const uint8_t*)src, wb);
++    if (rc != RAD_OK) return rc;
++    return scale_unrelayout(f, g, v, (const uint8_t*)src + wb, sb);
++}
++
+ /* ==================================================================== embed_lookup's table
+  *
+  * The rows as the container stores them (r3di_iqr.h's embed_off): only the gather's handful of rows
+diff --git a/libr3diqr/r3di_narrow.h b/libr3diqr/r3di_narrow.h
+index cfcfc83..95262bd 100644
+--- a/libr3diqr/r3di_narrow.h
++++ b/libr3diqr/r3di_narrow.h
+@@ -30,7 +30,7 @@ __global__ __launch_bounds__(GATED?256:128) void iqr_narrow(Ctx c,const int8_t*
+             r3di_fp8::i4v b={int(xp[0]),int(xp[1]),int(xp[2]),int(xp[3])};
+             acc=__builtin_amdgcn_wmma_i32_16x16x16_iu8_w32(true,a,true,b,acc,false);
+         }
+-        const float act_scale=xs[(size_t)min(m0+r,M-1)*sld+kb];
++        const float act_scale=xs[(size_t)min(m0+r,M-1)*sld+(kb>>c.scale_shift)];
+ #pragma unroll
+         for(int j=0;j<8;++j) {
+             const float scale=act_scale*fold_f32<F>(c,rt*16+2*j+h,kb);
+diff --git a/libr3diqr/r3di_prefill_body.h b/libr3diqr/r3di_prefill_body.h
+index f89e339..28cd993 100644
+--- a/libr3diqr/r3di_prefill_body.h
++++ b/libr3diqr/r3di_prefill_body.h
+@@ -106,7 +106,7 @@ template <bool I8, int RB, class Pre, bool ROWF = false, uint32_t SB = kBlock>
+ __device__ __forceinline__ void gemm_8a8_prefill_body(
+     const uint8_t* __restrict__ A, const float* __restrict__ Sa, const uint8_t* __restrict__ W,
+     const uint16_t* __restrict__ Sw, uint16_t* __restrict__ C, uint32_t M, uint32_t K, uint32_t N,
+-    uint32_t a_ld, uint32_t sa_ld, uint32_t sw_ld, const Pre& pre,
++    uint32_t a_ld, uint32_t sa_ld, uint32_t sw_ld, const Pre& pre, uint32_t sa_shift = 0,
+     const float* __restrict__ Rs = nullptr, const float* __restrict__ Cf = nullptr) {
+     static_assert(I8 && ((RB == 32 && ROWF) || (RB == 0 && !ROWF)),
+                   "gfx11 supports row-F32 and per-row BF16 IQR scales");
+@@ -181,7 +181,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
+     for (uint32_t i = 0; i < kPTW; ++i)
+         w0[i] = stage8_load(wsrc + (size_t)i * ksuper * kTileBytes, true);
+     s_as[0][tid % kPBM] = ssrc[0];
+-    float scn = ssrc[min(1u, nkb - 1u)];
++    float scn = ssrc[min(1u, nkb - 1u) >> sa_shift];
+ 
+     /* One staged K tile, the first or second half of scale block `kb`: publish the activation
+      * tile (and in the second half the next block's scales), issue the next tile's loads, then four
+@@ -196,7 +196,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
+ #pragma unroll
+         for (uint32_t i = 0; i < kPTW; ++i)
+             nxt[i] = stage8_load(wsrc + ((size_t)i * ksuper + c1 / kSuperK) * kTileBytes, true);
+-        if (half == kTPB - 1u) scn = ssrc[min(kb + 2u, nkb - 1u)];
++        if (half == kTPB - 1u) scn = ssrc[min(kb + 2u, nkb - 1u) >> sa_shift];
+ #pragma unroll
+         for (uint32_t ks = 0; ks < kPFK / kK; ++ks) {
+             i2v bf[kPTA];
+@@ -217,6 +217,7 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
+         // The weight's scales for this block, read ahead of the two tiles that hide them: one bf16
+         // for the block's 128 rows, or with I8 one per row, a lane's eight rows of a tile adjacent
+         // in the tile-major [N/16][K/128][16] plane.
++        const uint32_t sk = kb >> sa_shift, snk = nkb >> sa_shift;
+         float ws = 0.0f;
+         uint4 w8lo[I8 && !RB ? kPTW : 1u], w8hi[I8 && !RB ? kPTW : 1u];
+         float wb[RB == 8 ? kPTW : 1u];
+@@ -224,15 +225,15 @@ __device__ __forceinline__ void gemm_8a8_prefill_body(
+             ws = Cf[kb];
+         } else if constexpr (RB == 32) {
+             /* the wave's 32 rows hold one value: the first's, a wave-uniform load */
+-            ws = bscale(Sw[((size_t)wt0 * nkb + kb) * 16u]);
++            ws = bscale(Sw[((size_t)wt0 * snk + sk) * 16u]);
+         } else if constexpr (RB == 8) {
+ #pragma unroll
+             for (uint32_t i = 0; i < kPTW; ++i)
+-                wb[i] = bscale(Sw[((size_t)(wt0 + i) * nkb + kb) * 16u + (lane >> 4) * 8u]);
++                wb[i] = bscale(Sw[((size_t)(wt0 + i) * snk + sk) * 16u + (lane >> 4) * 8u]);
+         } else if constexpr (I8) {
+ #pragma unroll
+             for (uint32_t i = 0; i < kPTW; ++i) {
+-                const uint16_t* s = Sw + ((size_t)(wt0 + i) * nkb + kb) * 16u;
++                const uint16_t* s = Sw + ((size_t)(wt0 + i) * snk + sk) * 16u;
+                 w8lo[i] = *(const uint4*)s;
+                 w8hi[i] = *(const uint4*)(s + 8u);
+             }
+diff --git a/libr3diqr/r3di_prefill_decode.h b/libr3diqr/r3di_prefill_decode.h
+index 7c796dc..6552048 100644
+--- a/libr3diqr/r3di_prefill_decode.h
++++ b/libr3diqr/r3di_prefill_decode.h
+@@ -95,10 +95,11 @@ void iqr_prefill_kernel(IqrPre<F> pre, const uint8_t* __restrict__ A, const floa
+         constexpr Form f{ F::KIND, F::B, F::LV, F::L, F::LRB, F::SC, 0 };
+         const uint8_t* const sb = pre.c.S;
+         gemm_8a8_prefill_body<true, 32, IqrPre<F>, true>(
+-            A, Sa, W, Sw, C, M, K, N, a_ld, sa_ld, sw_ld, pre, (const float*)sb,
++            A, Sa, W, Sw, C, M, K, N, a_ld, sa_ld, sw_ld, pre, pre.c.scale_shift, (const float*)sb,
+             (const float*)(sb + cf_off(f, N, K)));
+     } else {
+-        gemm_8a8_prefill_body<true, RB>(A, Sa, W, Sw, C, M, K, N, a_ld, sa_ld, sw_ld, pre);
++        gemm_8a8_prefill_body<true, RB>(A, Sa, W, Sw, C, M, K, N, a_ld, sa_ld, sw_ld, pre,
++                                        pre.c.scale_shift);
+     }
+ }
+ 
+diff --git a/libr3diqr/r3di_quant.hip b/libr3diqr/r3di_quant.hip
+index 3395bd1..81774c9 100644
+--- a/libr3diqr/r3di_quant.hip
++++ b/libr3diqr/r3di_quant.hip
+@@ -2,45 +2,51 @@
+ #include "r3di_args.h"
+ #include <climits>
+ namespace {
+-template<bool GATED>
++template<bool GATED,unsigned SUB=1>
+ __global__ __launch_bounds__(32) void quant(const uint16_t* x,int8_t* q,float* scale,
+     uint16_t* out,uint32_t n,uint32_t xld,uint32_t qld,uint32_t sld,uint32_t old,int act) {
+     const unsigned m=blockIdx.x,kb=blockIdx.y,lane=threadIdx.x;
+-    const unsigned col=kb*128+4*lane;
+-    float v[4];
+-    for(unsigned j=0;j<4;++j) {
+-        float g=__uint_as_float((uint32_t)x[(size_t)m*xld+col+j]<<16);
+-        if constexpr(GATED) {
+-            float u=__uint_as_float((uint32_t)x[(size_t)m*xld+n+col+j]<<16);
+-            float a=(act==0?g:1.0f)/(1.0f+expf(-g));
+-            uint16_t h=r3di_bf16(a*u);
+-            if(out)out[(size_t)m*old+col+j]=h;
+-            g=__uint_as_float((uint32_t)h<<16);
++    float v[SUB][4];
++    float mx=0;
++    for(unsigned b=0;b<SUB;++b) {
++        const unsigned col=(kb*SUB+b)*128+4*lane;
++        for(unsigned j=0;j<4;++j) {
++            float g=__uint_as_float((uint32_t)x[(size_t)m*xld+col+j]<<16);
++            if constexpr(GATED) {
++                float u=__uint_as_float((uint32_t)x[(size_t)m*xld+n+col+j]<<16);
++                float a=(act==0?g:1.0f)/(1.0f+expf(-g));
++                uint16_t h=r3di_bf16(a*u);
++                if(out)out[(size_t)m*old+col+j]=h;
++                g=__uint_as_float((uint32_t)h<<16);
++            }
++            v[b][j]=g;
+         }
+-        v[j]=g;
++        /* IQ8R rotates each 128-wide half independently, then shares one scale over both. */
++        r3di_hadamard(v[b],lane);
++        for(float f:v[b])mx=fmaxf(mx,fabsf(f));
+     }
+-    r3di_hadamard(v,lane);
+-    float mx=0;
+-    for(float f:v)mx=fmaxf(mx,fabsf(f));
+     for(int h=16;h;h>>=1)mx=fmaxf(mx,__shfl_xor(mx,h,32));
+     float sc=mx>0?mx*(1.0f/127.0f):1.0f,inv=1.0f/sc;
+     if(!lane)scale[(size_t)m*sld+kb]=sc;
+-    for(unsigned j=0;j<4;++j)
+-        q[(size_t)m*qld+col+j]=(int8_t)fminf(fmaxf(rintf(v[j]*inv),-127.0f),127.0f);
++    for(unsigned b=0;b<SUB;++b) {
++        const unsigned col=(kb*SUB+b)*128+4*lane;
++        for(unsigned j=0;j<4;++j)
++            q[(size_t)m*qld+col+j]=(int8_t)fminf(fmaxf(rintf(v[b][j]*inv),-127.0f),127.0f);
++    }
+ }
+ template<bool GATED> int launch(const RadArgs* a,RadStream stream) {
+     if(!a||r3di_geti_or(a,"chain",0))return RAD_E_INVAL;
+     auto x=r3di_opt(a,0),q=r3di_opt(a,1),s=r3di_opt(a,2),o=GATED?r3di_opt(a,3):nullptr;
+     if(!x||!q||!s||!x->data||!q->data||!s->data)return RAD_E_INVAL;
+     if(x->dtype!=RAD_BF16||q->dtype!=RAD_I8||s->dtype!=RAD_F32)return RAD_E_DTYPE;
+-    long long n=r3di_geti_or(a,"n",0);
+-    if(n<=0||n>INT_MAX||n%128||r3di_geti_or(a,"group",0)!=128)return RAD_E_SHAPE;
++    long long n=r3di_geti_or(a,"n",0),group=r3di_geti_or(a,"group",0);
++    if(n<=0||n>INT_MAX||(group!=128&&group!=256)||n%group)return RAD_E_SHAPE;
+     long long m=0,qr=0,sr=0,orr=0;
+-    long long xld=r3di_rows_pitch(x,n*(GATED?2:1),&m),qld=r3di_rows_pitch(q,n,&qr),sld=r3di_rows_pitch(s,n/128,&sr);
++    long long xld=r3di_rows_pitch(x,n*(GATED?2:1),&m),qld=r3di_rows_pitch(q,n,&qr),sld=r3di_rows_pitch(s,n/group,&sr);
+     bool has_o=o&&o->data;
+     long long old=has_o?r3di_rows_pitch(o,n,&orr):n;
+     if(m<=0||m>65535||qr!=m||sr!=m||(has_o&&orr!=m))return RAD_E_SHAPE;
+-    if(xld<n*(GATED?2:1)||qld<n||sld<n/128||old<n||xld>INT_MAX||qld>INT_MAX||sld>INT_MAX||old>INT_MAX)return RAD_E_STRIDE;
++    if(xld<n*(GATED?2:1)||qld<n||sld<n/group||old<n||xld>INT_MAX||qld>INT_MAX||sld>INT_MAX||old>INT_MAX)return RAD_E_STRIDE;
+     if(has_o&&o->dtype!=RAD_BF16)return RAD_E_DTYPE;
+     int act=0;
+     if constexpr(GATED) {
+@@ -48,7 +54,10 @@ template<bool GATED> int launch(const RadArgs* a,RadStream stream) {
+         if(av && std::strcmp(av,"silu") && std::strcmp(av,"sigmoid"))return RAD_E_UNSUPPORTED;
+         act=av&&!std::strcmp(av,"sigmoid");
+     }
+-    return R3DI_EMIT(stream,(quant<GATED>),dim3((uint32_t)m,(uint32_t)(n/128)),dim3(32),0,
++    if(group==256)return R3DI_EMIT(stream,(quant<GATED,2>),dim3((uint32_t)m,(uint32_t)(n/256)),dim3(32),0,
++        (const uint16_t*)x->data,(int8_t*)q->data,(float*)s->data,has_o?(uint16_t*)o->data:nullptr,
++        (uint32_t)n,(uint32_t)xld,(uint32_t)qld,(uint32_t)sld,(uint32_t)old,act);
++    return R3DI_EMIT(stream,(quant<GATED,1>),dim3((uint32_t)m,(uint32_t)(n/128)),dim3(32),0,
+         (const uint16_t*)x->data,(int8_t*)q->data,(float*)s->data,has_o?(uint16_t*)o->data:nullptr,
+         (uint32_t)n,(uint32_t)xld,(uint32_t)qld,(uint32_t)sld,(uint32_t)old,act);
+ }
+@@ -57,6 +66,7 @@ extern "C" int r3di_rad_had_quant_act_i8g(const RadArgs* a,RadStream s){return l
+ extern "C" int r3di_rad_gated_had_quant_i8g(const RadArgs* a,RadStream s){return launch<true>(a,s);}
+ 
+ namespace {
++template<unsigned SUB=1>
+ __global__ __launch_bounds__(256) void norm_had_quant(const uint16_t* x,uint16_t* residual,
+  const void* w,int8_t* q,float* scale,uint16_t* out,int n,int xld,int rld,int qld,int sld,int old,
+  float eps,float wadd,bool wf32) {
+@@ -73,13 +83,19 @@ __global__ __launch_bounds__(256) void norm_had_quant(const uint16_t* x,uint16_t
+  if(!lane)sums[wave]=ss;__syncthreads();
+  float total=0;for(int i=0;i<8;++i)total+=sums[i];
+  float inv=rsqrtf(total/n+eps);
+- for(int kb=wave;kb<n/128;kb+=8){
+-  float v[4];for(int j=0;j<4;++j){int c=kb*128+4*lane+j;float gain=wf32?((const float*)w)[c]:__uint_as_float((uint32_t)((const uint16_t*)w)[c]<<16);
+-   uint16_t h=r3di_bf16(__uint_as_float((uint32_t)values[c]<<16)*inv*(gain+wadd));if(out)out[(size_t)row*old+c]=h;v[j]=__uint_as_float((uint32_t)h<<16);}
+-  r3di_hadamard(v,lane);float mx=0;for(float f:v)mx=fmaxf(mx,fabsf(f));for(int h=16;h;h>>=1)mx=fmaxf(mx,__shfl_xor(mx,h,32));
++ for(int kb=wave;kb<n/(128*SUB);kb+=8){
++  float v[SUB][4];float mx=0;
++  for(unsigned b=0;b<SUB;++b) {
++   for(int j=0;j<4;++j){int c=(kb*SUB+b)*128+4*lane+j;float gain=wf32?((const float*)w)[c]:__uint_as_float((uint32_t)((const uint16_t*)w)[c]<<16);
++    uint16_t h=r3di_bf16(__uint_as_float((uint32_t)values[c]<<16)*inv*(gain+wadd));if(out)out[(size_t)row*old+c]=h;v[b][j]=__uint_as_float((uint32_t)h<<16);}
++   r3di_hadamard(v[b],lane);
++   for(float f:v[b])mx=fmaxf(mx,fabsf(f));
++  }
++  for(int h=16;h;h>>=1)mx=fmaxf(mx,__shfl_xor(mx,h,32));
+   const float sc=mx>0?mx*(1.0f/127.0f):1.0f;
+   if(!lane)scale[(size_t)row*sld+kb]=sc;
+-  for(int j=0;j<4;++j)q[(size_t)row*qld+kb*128+4*lane+j]=(int8_t)fminf(fmaxf(rintf(v[j]/sc),-127.0f),127.0f);
++  for(unsigned b=0;b<SUB;++b)
++   for(int j=0;j<4;++j)q[(size_t)row*qld+(kb*SUB+b)*128+4*lane+j]=(int8_t)fminf(fmaxf(rintf(v[b][j]/sc),-127.0f),127.0f);
+  }
+ }
+ }
+@@ -89,14 +105,16 @@ extern "C" int r3di_rad_rmsnorm_had_quant_i8g(const RadArgs* a,RadStream stream)
+  if(!x||!w||!q||!s||!x->data||!w->data||!q->data||!s->data)return RAD_E_INVAL;
+  bool res=r&&r->data,ob=o&&o->data;
+  if(x->dtype!=RAD_BF16||(res&&r->dtype!=RAD_BF16)||(ob&&o->dtype!=RAD_BF16)||(w->dtype!=RAD_BF16&&w->dtype!=RAD_F32)||q->dtype!=RAD_I8||s->dtype!=RAD_F32)return RAD_E_DTYPE;
+- const int64_t n=r3di_geti_or(a,"n",0);
+- if(n<=0||n>16384||n%128||r3di_geti_or(a,"group",0)!=128||r3di_numel(w)!=n||!r3di_contig(w))return RAD_E_SHAPE;
++ const int64_t n=r3di_geti_or(a,"n",0),group=r3di_geti_or(a,"group",0);
++ if(n<=0||n>16384||(group!=128&&group!=256)||n%group||r3di_numel(w)!=n||!r3di_contig(w))return RAD_E_SHAPE;
+  long long m=0,rm=0,qm=0,sm=0,om=0;
+- long long xl=r3di_rows_pitch(x,n,&m),rl=res?r3di_rows_pitch(r,n,&rm):n,ql=r3di_rows_pitch(q,n,&qm),sl=r3di_rows_pitch(s,n/128,&sm),ol=ob?r3di_rows_pitch(o,n,&om):n;
++ long long xl=r3di_rows_pitch(x,n,&m),rl=res?r3di_rows_pitch(r,n,&rm):n,ql=r3di_rows_pitch(q,n,&qm),sl=r3di_rows_pitch(s,n/group,&sm),ol=ob?r3di_rows_pitch(o,n,&om):n;
+  if(m<=0||m>65535||qm!=m||sm!=m||(res&&rm!=m)||(ob&&om!=m))return RAD_E_SHAPE;
+- if(xl<n||ql<n||rl<n||ol<n||sl<n/128||xl>INT_MAX||ql>INT_MAX||rl>INT_MAX||ol>INT_MAX||sl>INT_MAX)return RAD_E_STRIDE;
++ if(xl<n||ql<n||rl<n||ol<n||sl<n/group||xl>INT_MAX||ql>INT_MAX||rl>INT_MAX||ol>INT_MAX||sl>INT_MAX)return RAD_E_STRIDE;
+  float eps=(float)r3di_getf(a,"eps",1e-6),wadd=(float)r3di_getf(a,"wadd",0);
+  if(!(eps>=0)||!std::isfinite(eps)||!std::isfinite(wadd))return RAD_E_INVAL;
+- return R3DI_EMIT(stream,norm_had_quant,dim3((uint32_t)m),dim3(256),(size_t)n*2,
++ if(group==256)return R3DI_EMIT(stream,(norm_had_quant<2>),dim3((uint32_t)m),dim3(256),(size_t)n*2,
++ (const uint16_t*)x->data,res?(uint16_t*)r->data:nullptr,w->data,(int8_t*)q->data,(float*)s->data,ob?(uint16_t*)o->data:nullptr,(int)n,(int)xl,(int)rl,(int)ql,(int)sl,(int)ol,eps,wadd,w->dtype==RAD_F32);
++ return R3DI_EMIT(stream,(norm_had_quant<1>),dim3((uint32_t)m),dim3(256),(size_t)n*2,
+  (const uint16_t*)x->data,res?(uint16_t*)r->data:nullptr,w->data,(int8_t*)q->data,(float*)s->data,ob?(uint16_t*)o->data:nullptr,(int)n,(int)xl,(int)rl,(int)ql,(int)sl,(int)ol,eps,wadd,w->dtype==RAD_F32);
+ }
+diff --git a/libr3diqr/r3di_rows.cpp b/libr3diqr/r3di_rows.cpp
+index 3298c3d..fef1fa4 100644
+--- a/libr3diqr/r3di_rows.cpp
++++ b/libr3diqr/r3di_rows.cpp
+@@ -89,12 +89,13 @@ static const RadOpSchema schemas[]={
+  {"rope",ROW(pRope),ROW(oRope),"v2 multi-component rotary"},
+  {"gemm_nt_q",ROW(pGemmNtQ),ROW(oGemmNtQ),"v2 IQR packed matrix product"},
+  {"embed_lookup",ROW(pEmbedM),ROW(oEmbed),"v2 IQR compressed embedding"},
++ {"logits_gemm",ROW(pSignedLogits),ROW(oSignedLogits),"Signed int8 vocabulary projection, plain or FWHT128"},
+  {"logits_gemm_vocab",ROW(pLogitsVocab),ROW(oLogitsVocab),"v2 width-class IQR vocabulary"},
+  {"had_quant_act_i8g",ROW(pQuant),ROW(oQuant),"Unnormalised 128-wide Hadamard then grouped int8"},
+  {"gated_had_quant_i8g",ROW(pGatedQuant),ROW(oGatedQuant),"BF16 gated product then Hadamard and grouped int8"},
+ };
+ extern "C" int r3di_rad_rmsnorm_had_quant_i8g(const RadArgs*,RadStream);
+-static const RadConstraint crn[]={C_GE("M",1),C_GE("n",128),{ "n",RAD_C_LE,16384,nullptr },C_DIV("n",128),C_EQ("group",128),C_IN("dtype","bf16")};
++static const RadConstraint crn[]={C_GE("M",1),C_GE("n",128),{ "n",RAD_C_LE,16384,nullptr },C_DIV("n",128),C_IN("group","128 256"),C_IN("dtype","bf16")};
+ extern "C" int r3di_rad_rope(const RadArgs*,RadStream);
+ extern "C" int r3di_rad_rope_table(const RadArgs*,RadStream);
+ static const RadConstraint crt[]={C_GE("M",1),C_GE("rot",2),C_DIV("rot",2),C_IN("dtype","f32 bf16")};
+@@ -103,14 +104,19 @@ extern "C" int r3di_gemm(const RadArgs*,RadStream);
+ extern "C" int64_t r3di_gemm_scratch(const RadArgs*);
+ extern "C" int r3di_gated_gemm(const RadArgs*,RadStream);
+ extern "C" int64_t r3di_gated_gemm_scratch(const RadArgs*);
+-static const RadConstraint cgg[]={C_GE("M",1),{"M",RAD_C_LE,16,nullptr},C_DIV("N",256),C_DIV("K",256),C_EQ("group",128),C_IN("dtype","i8a8h"),C_IN("act","silu sigmoid")};
++static const RadConstraint cgg[]={C_GE("M",1),{"M",RAD_C_LE,16,nullptr},C_DIV("N",256),C_DIV("K",256),C_IN("group","128 256"),C_IN("dtype","i8a8h"),C_IN("act","silu sigmoid")};
+ extern "C" int r3di_vocab(const RadArgs*,RadStream);
+ extern "C" int64_t r3di_vocab_scratch(const RadArgs*);
+-static const RadConstraint cg[]={C_GE("M",1),C_DIV("N",16),C_DIV("K",256),C_EQ("group",128),C_IN("dtype","i8a8 i8a8h")};
++extern "C" int r3di_logits(const RadArgs*,RadStream);
++extern "C" int r3di_rad_layout_iqr_signed_logits(const RadParam*,int,int,const RadEncoding*,const int*,const RadTensor*,int,RadLayout*);
++extern "C" int r3di_rad_relayout_iqr_signed_logits(const RadParam*,int,int,const RadEncoding*,const int*,const RadTensor*,int,void*,int64_t);
++extern "C" int r3di_rad_unrelayout_iqr_signed_logits(const RadParam*,int,int,const RadEncoding*,const int*,const void*,int64_t,const RadTensor*,int);
++static const RadConstraint csl[]={C_GE("M",1),C_GE("n_vocab",16),C_DIV("n_vocab",16),C_DIV("n_embd",128),C_IN("dtype","bf16")};
++static const RadConstraint cg[]={C_GE("M",1),C_DIV("N",16),C_DIV("K",256),C_IN("group","128 256"),C_IN("dtype","i8a8 i8a8h")};
+ static const RadConstraint ce[]={C_DIV("n_embd",128),C_IN("dtype","bf16")};
+ static const RadConstraint cv[]={C_DIV("n_embd",256),C_IN("dtype","bf16")};
+-static const RadConstraint cq[]={C_DIV("n",128),C_EQ("group",128),C_IN("dtype","bf16")};
+-static const RadConstraint cgate[]={C_DIV("n",128),C_EQ("group",128),C_IN("dtype","bf16"),C_IN("act","silu sigmoid")};
++static const RadConstraint cq[]={C_DIV("n",128),C_IN("group","128 256"),C_IN("dtype","bf16")};
++static const RadConstraint cgate[]={C_DIV("n",128),C_IN("group","128 256"),C_IN("dtype","bf16"),C_IN("act","silu sigmoid")};
+ #define NT nullptr,0,nullptr
+ extern "C" int r3di_dflash_conv(const RadArgs*,RadStream);
+ static const RadConstraint cDflashConv[]={C_EQ("taps",2),C_EQ("group_size",16),C_DIV("hidden_size",128),C_IN("dtype","bf16")};
+@@ -129,6 +135,8 @@ static const RadKernelInfo rows[]={
+  ROW(cg),NT,nullptr,nullptr,r3di_gemm,r3di_gemm_scratch,r3di_rad_layout_iqr,r3di_rad_relayout_iqr,nullptr,r3di_rad_unrelayout_iqr},
+  {"r3di_embed","embed_lookup","vocab","Packed U2 L12 trellis gather","128-wide unnormalised inverse Hadamard","BF16 RTNE",RAD_DOMAIN_DEVICE,60,
+  ROW(ce),NT,nullptr,nullptr,r3di_rad_embed_lookup_iqr,nullptr,r3di_rad_layout_iqr_embed,r3di_rad_relayout_iqr_embed,r3d_shape_embed_lookup},
++ {"r3di_signed_logits","logits_gemm","vocab","Signed int8 vocabulary projection, plain or FWHT128","BF16 activation with the head's declared transform; packed codes and scales in one weight","F32 logits, no BF16 weight expansion",RAD_DOMAIN_DEVICE,70,
++ ROW(csl),NT,nullptr,nullptr,r3di_logits,nullptr,r3di_rad_layout_iqr_signed_logits,r3di_rad_relayout_iqr_signed_logits,r3d_shape_logits_gemm_bf16,r3di_rad_unrelayout_iqr_signed_logits},
+  {"r3di_vocab","logits_gemm_vocab","vocab","Packed MAD width-class output head","3-6 bits, L16, run256","Upstream 16-bit activation quantization, F32 output",RAD_DOMAIN_DEVICE,60,
+  ROW(cv),NT,nullptr,nullptr,r3di_vocab,r3di_vocab_scratch,r3di_rad_layout_iqr_vocab,r3di_rad_relayout_iqr_vocab,nullptr,r3di_rad_unrelayout_iqr_vocab},
+  {"r3di_had_quant","had_quant_act_i8g","quant","Unnormalised FWHT128 then int8","Every group of every row","Scale max/127, all-zero scale1",RAD_DOMAIN_DEVICE,60,
+@@ -182,14 +190,16 @@ extern "C" int r3di_gated_gemm_fallback(const RadArgs* a,RadStream stream){
+  // M is the selected band's upper bound (for example 16 at actual M=1).
+  if(!bytes||!a->scratch||a->scratch_bytes<bytes||!r3di_aligned(a->scratch,256)||m<1||m>16||m>r3di_geti_or(a,"M",0)||w.rank!=2||w.shape[0]!=n||w.shape[1]!=k)return RAD_E_SHAPE;
+  if(!q.data||!s.data||q.dtype!=RAD_I8||s.dtype!=RAD_F32)return RAD_E_DTYPE;
++ const int64_t group=r3di_geti_or(a,"group",128);
++ if((group!=128&&group!=256)||k%group)return RAD_E_SHAPE;
+  long long qm=0,sm=0;
+- if(r3di_rows_pitch(&q,n/2,&qm)<n/2||qm!=m||r3di_rows_pitch(&s,n/256,&sm)<n/256||sm!=m)return RAD_E_SHAPE;
++ if(r3di_rows_pitch(&q,n/2,&qm)<n/2||qm!=m||r3di_rows_pitch(&s,n/(2*group),&sm)<n/(2*group)||sm!=m)return RAD_E_SHAPE;
+  const char* act=r3di_gets(a,"act");if(!act|| (strcmp(act,"silu")&&strcmp(act,"sigmoid")))return RAD_E_INVAL;
+  RadTensor tmp{};tmp.data=a->scratch;tmp.dtype=RAD_BF16;tmp.rank=2;tmp.shape[0]=m;tmp.shape[1]=n;rad_tensor_pack(&tmp);
+  RadTensor gt[]={a->t[0],a->t[1],a->t[2],a->t[3],tmp};RadArgs ga=*a;ga.t=gt;ga.n_t=5;
+  int rc=r3di_gemm(&ga,stream);if(rc)return rc;
+  RadTensor qt[]={tmp,q,s,a->n_t>6?a->t[6]:RadTensor{}};
+- RadParam p[]={RAD_INT("M",m),RAD_INT("n",n/2),RAD_INT("group",128),RAD_STR("dtype","bf16"),RAD_STR("act",act)};
++ RadParam p[]={RAD_INT("M",m),RAD_INT("n",n/2),RAD_INT("group",group),RAD_STR("dtype","bf16"),RAD_STR("act",act)};
+  RadArgs qa{};qa.t=qt;qa.n_t=4;qa.p=p;qa.n_p=5;
+  return r3di_rad_gated_had_quant_i8g(&qa,stream);
+ }
+diff --git a/libr3diqr/r3di_schemas.inc b/libr3diqr/r3di_schemas.inc
+index 94ee698..46e680d 100644
+--- a/libr3diqr/r3di_schemas.inc
++++ b/libr3diqr/r3di_schemas.inc
+@@ -22,6 +22,17 @@ static const RadOperandSpec oGemmNtQ[] = {
+     { "a_sum",   RAD_OPD_IN,     1 },
+     { "b_ref",   RAD_OPD_WEIGHT, 1 },
+ };
++static const RadParamSpec pSignedLogits[] = {
++    { "M",       RAD_P_INT, RAD_REQUIRED },
++    { "n_vocab", RAD_P_INT, RAD_REQUIRED },
++    { "n_embd",  RAD_P_INT, RAD_REQUIRED },
++    { "dtype",   RAD_P_STR, RAD_REQUIRED },
++};
++static const RadOperandSpec oSignedLogits[] = {
++    { "x",      RAD_OPD_IN,     0 },
++    { "lm_head", RAD_OPD_WEIGHT, 0 },
++    { "logits", RAD_OPD_OUT,    0 },
++};
+ static const RadParamSpec pEmbedM[] = {
+     { "M",       RAD_P_INT, RAD_REQUIRED },
+     { "n_embd",  RAD_P_INT, RAD_REQUIRED },
+diff --git a/libr3diqr/r3di_vocab.hip b/libr3diqr/r3di_vocab.hip
+index 58df7d3..9a52109 100644
+--- a/libr3diqr/r3di_vocab.hip
++++ b/libr3diqr/r3di_vocab.hip
+@@ -218,6 +218,8 @@ __device__ __forceinline__ void vocab_tile(const Head& h, const Cls& cl, uint32_
+     c.S = cl.S;
+     c.N = cl.N;
+     c.nkb = h.nkb;
++    c.snk = h.nkb;
++    c.scale_shift = 0;
+     c.run_tiles = 256u / 16u;
+     uint8_t* const tr = s_tr + wave * kTrBytes;
+ 

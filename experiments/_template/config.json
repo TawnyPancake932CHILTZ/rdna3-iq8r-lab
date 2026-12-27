@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "experiment": "",
+  "baseline_git_commit": "",
+  "branch": "exp/",
+  "hardware": {"gpu": "", "gfx_target": "", "vram_gib": 0, "ram_gib": 0},
+  "software": {"windows": "", "amd_driver": "", "rocm_hip_sdk": "", "radiance_commit": "", "kvmem_commit": ""},
+  "model": {"name": "", "path": "", "sha256": "", "bytes": 0},
+  "patches": [],
+  "service": {},
+  "prompts": [],
+  "expected_status": "unverified"
+}

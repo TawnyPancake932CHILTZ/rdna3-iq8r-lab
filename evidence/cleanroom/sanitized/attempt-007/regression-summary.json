@@ -1,0 +1,31 @@
+{
+  "created_utc": "2026-12-27T09:40:39.226732+00:00",
+  "passed": true,
+  "tests": [
+    {
+      "name": "iq8r-group256",
+      "argv": [
+        "<LOCAL_PATH>",
+        "<LOCAL_PATH>",
+        "--iq8r"
+      ],
+      "exit_code": 0,
+      "required_marker": "IQ8R_GROUP256_NUMERICAL_PASS",
+      "marker_found": true,
+      "log": "iq8r-group256.log",
+      "passed": true
+    },
+    {
+      "name": "full-group128-group256",
+      "argv": [
+        "<LOCAL_PATH>",
+        "<LOCAL_PATH>"
+      ],
+      "exit_code": 0,
+      "required_marker": "IQR_GPU_QUALIFICATION_PASS",
+      "marker_found": true,
+      "log": "full-group128-group256.log",
+      "passed": true
+    }
+  ]
+}

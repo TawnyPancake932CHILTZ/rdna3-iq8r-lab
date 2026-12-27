@@ -1,0 +1,254 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+GPU=AMD Radeon RX 7800 XT arch=gfx1101 PCI=0000:0d:00.0 free=17011474432 total=17163091968
+max_abs=0.029418945 PASS plain BF16 gemm M1 N96 K5120 device-only weights, nondefault stream, guards
+max_abs=0.055603027 PASS plain BF16 gemm M16 N96 K5120 device-only weights, nondefault stream, guards
+max_abs=0.059326172 PASS plain BF16 gemm M17 N96 K5120 device-only weights, nondefault stream, guards
+max_abs=0.061462402 PASS plain BF16 gemm M25 N96 K5120 device-only weights, nondefault stream, guards
+max_abs=0.062072754 PASS plain BF16 gemm M256 N96 K5120 device-only weights, nondefault stream, guards
+PASS plain BF16 logits M1 N96 K5120 device-only weights, nondefault stream, guards
+PASS plain BF16 logits M25 N96 K5120 device-only weights, nondefault stream, guards
+max_abs=0.0094482899 PASS gemm B2 L15 run256 M1 N256 K256 group128 scale=f32-row
+max_abs=0.011373401 PASS gemm B2 L15 run256 M2 N256 K256 group128 scale=f32-row
+max_abs=0.024879396 PASS gemm B2 L15 run256 M16 N256 K256 group128 scale=f32-row
+max_abs=0.054381609 PASS gemm B2 L15 run256 M17 N256 K256 group128 scale=f32-row
+max_abs=0.007579267 PASS gemm B2 L15 run256 M64 N256 K256 group128 scale=f32-row
+max_abs=0.032187939 PASS gemm B2 L15 run256 M65 N256 K256 group128 scale=f32-row
+max_abs=0.028796196 PASS gemm B2 L15 run256 M129 N256 K256 group128 scale=f32-row
+max_abs=0.015462756 PASS gemm B2 L15 run512 M1 N512 K256 group128 scale=f32-row
+max_abs=0.029113293 PASS gemm B2 L15 run512 M2 N512 K256 group128 scale=f32-row
+max_abs=0.022471547 PASS gemm B2 L15 run512 M16 N512 K256 group128 scale=f32-row
+max_abs=0.02006495 PASS gemm B2 L15 run512 M17 N512 K256 group128 scale=f32-row
+max_abs=0.03101781 PASS gemm B2 L15 run512 M64 N512 K256 group128 scale=f32-row
+max_abs=0.015505075 PASS gemm B2 L15 run512 M65 N512 K256 group128 scale=f32-row
+max_abs=0.015613377 PASS gemm B2 L15 run512 M129 N512 K256 group128 scale=f32-row
+max_abs=0.0066743493 PASS gemm B3 L16 run256 M1 N256 K256 group128 scale=f32-row
+max_abs=0.020017296 PASS gemm B3 L16 run256 M2 N256 K256 group128 scale=f32-row
+max_abs=0.030777931 PASS gemm B3 L16 run256 M16 N256 K256 group128 scale=f32-row
+max_abs=0.007692337 PASS gemm B3 L16 run256 M17 N256 K256 group128 scale=f32-row
+max_abs=0.030430019 PASS gemm B3 L16 run256 M64 N256 K256 group128 scale=f32-row
+max_abs=0.030865788 PASS gemm B3 L16 run256 M65 N256 K256 group128 scale=f32-row
+max_abs=0.01556474 PASS gemm B3 L16 run256 M129 N256 K256 group128 scale=f32-row
+max_abs=0.0069836378 PASS gemm B3 L16 run512 M1 N512 K256 group128 scale=f32-row
+max_abs=0.015214682 PASS gemm B3 L16 run512 M2 N512 K256 group128 scale=f32-row
+max_abs=0.030840397 PASS gemm B3 L16 run512 M16 N512 K256 group128 scale=f32-row
+max_abs=0.053747088 PASS gemm B3 L16 run512 M17 N512 K256 group128 scale=f32-row
+max_abs=0.035919219 PASS gemm B3 L16 run512 M64 N512 K256 group128 scale=f32-row
+max_abs=0.030152857 PASS gemm B3 L16 run512 M65 N512 K256 group128 scale=f32-row
+max_abs=0.028405905 PASS gemm B3 L16 run512 M129 N512 K256 group128 scale=f32-row
+max_abs=0.0076293945 PASS gemm B4 L16 run256 M1 N256 K256 group128 scale=f32-row
+max_abs=0.0090675354 PASS gemm B4 L16 run256 M2 N256 K256 group128 scale=f32-row
+max_abs=0.030260086 PASS gemm B4 L16 run256 M16 N256 K256 group128 scale=f32-row
+max_abs=0.024609804 PASS gemm B4 L16 run256 M17 N256 K256 group128 scale=f32-row
+max_abs=0.030524433 PASS gemm B4 L16 run256 M64 N256 K256 group128 scale=f32-row
+max_abs=0.030897021 PASS gemm B4 L16 run256 M65 N256 K256 group128 scale=f32-row
+max_abs=0.029161394 PASS gemm B4 L16 run256 M129 N256 K256 group128 scale=f32-row
+max_abs=0.0077557564 PASS gemm B4 L16 run512 M1 N512 K256 group128 scale=f32-row
+max_abs=0.029279232 PASS gemm B4 L16 run512 M2 N512 K256 group128 scale=f32-row
+max_abs=0.02635932 PASS gemm B4 L16 run512 M16 N512 K256 group128 scale=f32-row
+max_abs=0.0069822073 PASS gemm B4 L16 run512 M17 N512 K256 group128 scale=f32-row
+max_abs=0.013892174 PASS gemm B4 L16 run512 M64 N512 K256 group128 scale=f32-row
+max_abs=0.030858278 PASS gemm B4 L16 run512 M65 N512 K256 group128 scale=f32-row
+max_abs=0.061011553 PASS gemm B4 L16 run512 M129 N512 K256 group128 scale=f32-row
+max_abs=0.014255762 PASS gemm B5 L16 run256 M1 N256 K256 group128 scale=f32-row
+max_abs=0.013942242 PASS gemm B5 L16 run256 M2 N256 K256 group128 scale=f32-row
+max_abs=0.0077893734 PASS gemm B5 L16 run256 M16 N256 K256 group128 scale=f32-row
+max_abs=0.06094557 PASS gemm B5 L16 run256 M17 N256 K256 group128 scale=f32-row
+max_abs=0.020862877 PASS gemm B5 L16 run256 M64 N256 K256 group128 scale=f32-row
+max_abs=0.016696095 PASS gemm B5 L16 run256 M65 N256 K256 group128 scale=f32-row
+max_abs=0.015493631 PASS gemm B5 L16 run256 M129 N256 K256 group128 scale=f32-row
+max_abs=0.0023838878 PASS gemm B5 L16 run512 M1 N512 K256 group128 scale=f32-row
+max_abs=0.015516043 PASS gemm B5 L16 run512 M2 N512 K256 group128 scale=f32-row
+max_abs=0.029136062 PASS gemm B5 L16 run512 M16 N512 K256 group128 scale=f32-row
+max_abs=0.029034734 PASS gemm B5 L16 run512 M17 N512 K256 group128 scale=f32-row
+max_abs=0.030810952 PASS gemm B5 L16 run512 M64 N512 K256 group128 scale=f32-row
+max_abs=0.031180441 PASS gemm B5 L16 run512 M65 N512 K256 group128 scale=f32-row
+max_abs=0.031139076 PASS gemm B5 L16 run512 M129 N512 K256 group128 scale=f32-row
+max_abs=0.0078115165 PASS gemm B6 L16 run256 M1 N256 K256 group128 scale=f32-row
+max_abs=0.029309213 PASS gemm B6 L16 run256 M2 N256 K256 group128 scale=f32-row
+max_abs=0.014438748 PASS gemm B6 L16 run256 M16 N256 K256 group128 scale=f32-row
+max_abs=0.030093491 PASS gemm B6 L16 run256 M17 N256 K256 group128 scale=f32-row
+max_abs=0.03089264 PASS gemm B6 L16 run256 M64 N256 K256 group128 scale=f32-row
+max_abs=0.061764598 PASS gemm B6 L16 run256 M65 N256 K256 group128 scale=f32-row
+max_abs=0.030376434 PASS gemm B6 L16 run256 M129 N256 K256 group128 scale=f32-row
+max_abs=0.029613316 PASS gemm B6 L16 run512 M1 N512 K256 group128 scale=f32-row
+max_abs=0.030817509 PASS gemm B6 L16 run512 M2 N512 K256 group128 scale=f32-row
+max_abs=0.01561299 PASS gemm B6 L16 run512 M16 N512 K256 group128 scale=f32-row
+max_abs=0.031071842 PASS gemm B6 L16 run512 M17 N512 K256 group128 scale=f32-row
+max_abs=0.031095028 PASS gemm B6 L16 run512 M64 N512 K256 group128 scale=f32-row
+max_abs=0.031011939 PASS gemm B6 L16 run512 M65 N512 K256 group128 scale=f32-row
+max_abs=0.062487125 PASS gemm B6 L16 run512 M129 N512 K256 group128 scale=f32-row
+max_abs=0.031118274 PASS gemm B2 L15 run512 M256 N512 K512 group128 scale=f32-row
+max_abs=0.062424809 PASS gemm B3 L16 run256 M1 N256 K5120 group128 scale=f32-row
+max_abs=0.12161216 PASS gemm B2 L15 run512 M65 N512 K5120 group128 scale=f32-row
+max_abs=0.12445259 PASS gemm B4 L16 run256 M129 N256 K5120 group128 scale=f32-row
+max_abs=0.060035706 PASS gemm B5 L16 run256 M1 N256 K256 group128 scale=bf16-group
+max_abs=0.057994366 PASS gemm B5 L16 run256 M2 N256 K256 group128 scale=bf16-group
+max_abs=0.061451912 PASS gemm B5 L16 run256 M16 N256 K256 group128 scale=bf16-group
+max_abs=0.060967922 PASS gemm B5 L16 run256 M17 N256 K256 group128 scale=bf16-group
+max_abs=0.062490463 PASS gemm B5 L16 run256 M64 N256 K256 group128 scale=bf16-group
+max_abs=0.10143948 PASS gemm B5 L16 run256 M65 N256 K256 group128 scale=bf16-group
+max_abs=0.11861992 PASS gemm B5 L16 run256 M129 N256 K256 group128 scale=bf16-group
+max_abs=0.11627054 PASS gemm B5 L16 run256 M256 N256 K256 group128 scale=bf16-group
+max_abs=0.064560413 PASS gemm B5 L16 run512 M1 N512 K256 group128 scale=bf16-group
+max_abs=0.061620712 PASS gemm B5 L16 run512 M2 N512 K256 group128 scale=bf16-group
+max_abs=0.10130739 PASS gemm B5 L16 run512 M16 N512 K256 group128 scale=bf16-group
+max_abs=0.11698627 PASS gemm B5 L16 run512 M17 N512 K256 group128 scale=bf16-group
+max_abs=0.11115074 PASS gemm B5 L16 run512 M64 N512 K256 group128 scale=bf16-group
+max_abs=0.12095022 PASS gemm B5 L16 run512 M65 N512 K256 group128 scale=bf16-group
+max_abs=0.12488794 PASS gemm B5 L16 run512 M129 N512 K256 group128 scale=bf16-group
+max_abs=0.12312746 PASS gemm B5 L16 run512 M256 N512 K256 group128 scale=bf16-group
+max_abs=0.22063112 PASS gemm B5 L16 run256 M1 N256 K5120 group128 scale=bf16-group
+max_abs=0.24968815 PASS gemm B5 L16 run256 M65 N256 K5120 group128 scale=bf16-group
+max_abs=7.0146484 PASS gemm B8 L0 run16 M1 N256 K256 group256 scale=iq8r-folded
+max_abs=7.9533691 PASS gemm B8 L0 run16 M2 N256 K256 group256 scale=iq8r-folded
+max_abs=15.976761 PASS gemm B8 L0 run16 M16 N256 K256 group256 scale=iq8r-folded
+max_abs=15.99762 PASS gemm B8 L0 run16 M17 N256 K256 group256 scale=iq8r-folded
+max_abs=15.874115 PASS gemm B8 L0 run16 M64 N256 K256 group256 scale=iq8r-folded
+max_abs=15.583801 PASS gemm B8 L0 run16 M65 N256 K256 group256 scale=iq8r-folded
+max_abs=28.380127 PASS gemm B8 L0 run16 M129 N256 K256 group256 scale=iq8r-folded
+max_abs=28.150269 PASS gemm B8 L0 run16 M256 N256 K256 group256 scale=iq8r-folded
+max_abs=30.279263 PASS gemm B8 L0 run16 M1 N256 K5120 group256 scale=iq8r-folded
+max_abs=63.341913 PASS gemm B8 L0 run16 M65 N256 K5120 group256 scale=iq8r-folded
+max_abs=63.911633 PASS gemm B8 L0 run16 M129 N256 K5120 group256 scale=iq8r-folded
+max_abs=63.65217 PASS gemm B8 L0 run16 M256 N256 K5120 group256 scale=iq8r-folded
+max_abs=0.015586138 PASS gemm B3 L16 run1024 M1 N1024 K256 group128 scale=f32-row
+max_abs=0.0071008205 PASS gemm B3 L16 run1024 M16 N1024 K256 group128 scale=f32-row
+max_abs=0.052620977 PASS gemm B3 L16 run1024 M65 N1024 K256 group128 scale=f32-row
+max_abs=0.053232491 PASS gemm B3 L16 run1024 M129 N1024 K256 group128 scale=f32-row
+max_abs=0.030628204 PASS gemm B4 L16 run1024 M1 N1024 K256 group128 scale=f32-row
+max_abs=0.013845444 PASS gemm B4 L16 run1024 M16 N1024 K256 group128 scale=f32-row
+max_abs=0.035525203 PASS gemm B4 L16 run1024 M65 N1024 K256 group128 scale=f32-row
+max_abs=0.045327097 PASS gemm B4 L16 run1024 M129 N1024 K256 group128 scale=f32-row
+PASS quant gated0 M1 N5120 group128 padded-pitches
+PASS quant gated0 M17 N5120 group128 padded-pitches
+PASS quant gated0 M256 N5120 group128 padded-pitches
+PASS quant gated1 M1 N5120 group128 padded-pitches
+PASS quant gated1 M17 N5120 group128 padded-pitches
+PASS quant gated1 M256 N5120 group128 padded-pitches
+PASS quant gated0 M1 N5120 group256 padded-pitches
+PASS quant gated0 M17 N5120 group256 padded-pitches
+PASS quant gated0 M256 N5120 group256 padded-pitches
+PASS quant gated1 M1 N5120 group256 padded-pitches
+PASS quant gated1 M17 N5120 group256 padded-pitches
+PASS quant gated1 M256 N5120 group256 padded-pitches
+max_abs=0 PASS embedding B2 wrap/padding
+max_abs=0 PASS embedding B3 wrap/padding
+max_abs=0 PASS embedding B4 wrap/padding
+max_abs=4.75201e-06 PASS vocab M1 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=6.5309419e-06 PASS vocab M2 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=8.2493779e-06 PASS vocab M7 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=8.7217103e-06 PASS vocab M8 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.8150434e-05 PASS vocab M16 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=9.4204735e-06 PASS vocab M17 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.4006771e-05 PASS vocab M32 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.8803347e-05 PASS vocab M33 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.1065621e-05 PASS vocab M48 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.036448e-05 PASS vocab M49 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.755503e-05 PASS vocab M64 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=1.1254936e-05 PASS vocab M65 K256 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+max_abs=0.00010012963 PASS vocab M8 K5120 B3/B4/B5/B6 shuffled IDs, zero row, inverse map, nondefault stream
+PASS rope neox components1 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope gptj components1 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope mrope components1 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope imrope components1 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope mrope components3 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope imrope components3 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope axial components3 M1, head256 rotary64, padded rows/V/tail guards
+PASS rope neox components1 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope gptj components1 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope mrope components1 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope imrope components1 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope mrope components3 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope imrope components3 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope axial components3 M65, head256 rotary64, padded rows/V/tail guards
+PASS rope neox components1 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope gptj components1 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope mrope components1 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope imrope components1 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope mrope components3 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope imrope components3 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope axial components3 M256, head256 rotary64, padded rows/V/tail guards
+PASS rope_table pos32 outputf32 sparse/negative/out-of-range/guard
+PASS rope_table pos32 outputbf16 sparse/negative/out-of-range/guard
+PASS rope_table pos64 outputf32 sparse/negative/out-of-range/guard
+PASS rope_table pos64 outputbf16 sparse/negative/out-of-range/guard
+fp64_norm_max_abs=0.0077277396 PASS norm M1 residual0 wf320 wadd0 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.015622929 PASS norm M1 residual0 wf320 wadd1 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.0077850079 PASS norm M1 residual0 wf321 wadd0 group128 code_delta=0 scale_abs=1.4901161e-08
+fp64_norm_max_abs=0.015096406 PASS norm M1 residual0 wf321 wadd1 group128 code_delta=0 scale_abs=5.9604645e-08
+fp64_norm_max_abs=0.0077926417 PASS norm M1 residual1 wf320 wadd0 group128 code_delta=0 scale_abs=0
+fp64_norm_max_abs=0.015516596 PASS norm M1 residual1 wf320 wadd1 group128 code_delta=0 scale_abs=5.9604645e-08
+fp64_norm_max_abs=0.007805174 PASS norm M1 residual1 wf321 wadd0 group128 code_delta=0 scale_abs=0
+fp64_norm_max_abs=0.015563552 PASS norm M1 residual1 wf321 wadd1 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.0078074151 PASS norm M25 residual0 wf320 wadd0 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.015607042 PASS norm M25 residual0 wf320 wadd1 group128 code_delta=0 scale_abs=5.9604645e-08
+fp64_norm_max_abs=0.007809587 PASS norm M25 residual0 wf321 wadd0 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.01560731 PASS norm M25 residual0 wf321 wadd1 group128 code_delta=0 scale_abs=5.9604645e-08
+fp64_norm_max_abs=0.0078106638 PASS norm M25 residual1 wf320 wadd0 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.015624455 PASS norm M25 residual1 wf320 wadd1 group128 code_delta=0 scale_abs=5.9604645e-08
+fp64_norm_max_abs=0.0078122711 PASS norm M25 residual1 wf321 wadd0 group128 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.015623997 PASS norm M25 residual1 wf321 wadd1 group128 code_delta=0 scale_abs=5.9604645e-08
+fp64_norm_max_abs=0.0078125289 PASS norm M256 residual0 wf320 wadd0 group128 code_delta=1 scale_abs=6.1511993e-05
+fp64_norm_max_abs=0.015624067 PASS norm M256 residual0 wf320 wadd1 group128 code_delta=1 scale_abs=0.00012302399
+fp64_norm_max_abs=0.0078121179 PASS norm M256 residual0 wf321 wadd0 group128 code_delta=1 scale_abs=6.1511993e-05
+fp64_norm_max_abs=0.01562444 PASS norm M256 residual0 wf321 wadd1 group128 code_delta=1 scale_abs=0.00012305379
+fp64_norm_max_abs=0.0078125928 PASS norm M256 residual1 wf320 wadd0 group128 code_delta=1 scale_abs=6.1526895e-05
+fp64_norm_max_abs=0.015624962 PASS norm M256 residual1 wf320 wadd1 group128 code_delta=1 scale_abs=0.00024607778
+fp64_norm_max_abs=0.0078124294 PASS norm M256 residual1 wf321 wadd0 group128 code_delta=1 scale_abs=6.1541796e-05
+fp64_norm_max_abs=0.015624911 PASS norm M256 residual1 wf321 wadd1 group128 code_delta=1 scale_abs=0.00012302399
+fp64_norm_max_abs=0.0077825492 PASS norm M1 residual0 wf320 wadd0 group256 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.0078120932 PASS norm M25 residual1 wf321 wadd0 group256 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.015624627 PASS norm M256 residual1 wf320 wadd1 group256 code_delta=1 scale_abs=0.00012302399
+max_abs=0 PASS gated GEMM B2 M1 group128 scale=f32-row independent CPU pipeline
+max_abs=0 PASS gated GEMM B3 M1 group128 scale=f32-row independent CPU pipeline
+max_abs=0 PASS gated GEMM B4 M1 group128 scale=f32-row independent CPU pipeline
+max_abs=0 PASS gated GEMM B2 M16 group128 scale=f32-row independent CPU pipeline
+max_abs=0 PASS gated GEMM B3 M16 group128 scale=f32-row independent CPU pipeline
+max_abs=0 PASS gated GEMM B4 M16 group128 scale=f32-row independent CPU pipeline
+max_abs=0 PASS gated GEMM B5 M1 group128 scale=bf16-group independent CPU pipeline
+max_abs=0 PASS gated GEMM B5 M16 group128 scale=bf16-group independent CPU pipeline
+max_abs=0 PASS gated GEMM B8 M1 group256 scale=iq8r-fallback independent CPU pipeline
+max_abs=0.125 PASS gated GEMM B8 M16 group256 scale=iq8r-fallback independent CPU pipeline
+max_abs=0.00011062622 PASS signed FWHT128 logits M1 N256 K2048 padded pitches, exact layout round-trip, guards
+max_abs=3.0517578e-05 PASS signed FWHT128 logits M2 N256 K256 padded pitches, exact layout round-trip, guards
+max_abs=0.00024032593 PASS signed FWHT128 logits M17 N256 K5120 padded pitches, exact layout round-trip, guards
+max_abs=3.8146973e-06 PASS signed unrotated logits M1 N256 K2048 padded pitches, exact layout round-trip, guards
+max_abs=1.5258789e-05 PASS signed unrotated logits M17 N256 K5120 padded pitches, exact layout round-trip, guards
+max_abs=1.5258789e-05 PASS signed unrotated logits M1 N130560 K2048 padded pitches, exact layout round-trip, guards
+PASS fused gate B2 M1 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B3 M1 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B4 M1 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B5 M1 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B6 M1 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B2 M2 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B3 M2 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B4 M2 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B5 M2 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B6 M2 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B2 M7 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B3 M7 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B4 M7 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B5 M7 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B6 M7 N512 K256 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B2 M8 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B3 M8 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B4 M8 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B5 M8 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B6 M8 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B2 M16 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B3 M16 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B4 M16 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B5 M16 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B6 M16 N512 K256 sigmoid1 optional0 exact bytes, pitch, streams, graph
+PASS fused gate B2 M1 N512 K5120 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B3 M8 N512 K5120 sigmoid0 optional1 exact bytes, pitch, streams, graph
+PASS fused gate B2 M1 N4096 K256 sigmoid0 optional0 exact bytes, pitch, streams, graph
+PASS fused GDN M1 anchor0 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M1 anchor1 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M2 anchor0 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M2 anchor1 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M7 anchor0 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M7 anchor1 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M8 anchor0 exact output/codes/scales/state/conv, four steps
+PASS fused GDN M8 anchor1 exact output/codes/scales/state/conv, four steps
+IQR_GPU_QUALIFICATION_PASS

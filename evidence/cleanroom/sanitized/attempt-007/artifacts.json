@@ -1,0 +1,32 @@
+[
+    {
+        "path":  "bin/radiance-kvmem-server.exe",
+        "bytes":  1377280,
+        "last_write_utc":  "2026-12-27T09:36:11.3652435Z",
+        "sha256":  "FF116468C2E388408A9766A9E0C938CB7F2DEECF365F0B59F45375F0AB104B78"
+    },
+    {
+        "path":  "bin/r3di_iqr_gpu_test.exe",
+        "bytes":  296960,
+        "last_write_utc":  "2026-12-27T09:36:17.4033868Z",
+        "sha256":  "21733E502BF26B09468527767C85965464F1E1E68119C90FACA6C9A07A940C8B"
+    },
+    {
+        "path":  "radiance_home/kernels/libr3diqr.dll",
+        "bytes":  1305088,
+        "last_write_utc":  "2026-12-27T09:36:29.5754339Z",
+        "sha256":  "C43F13EAE996C5C679BAB979B57510DDF684ED777A6EFF419152FCD9639830F9"
+    },
+    {
+        "path":  "radiance_home/kernels/libr3d.dll",
+        "bytes":  12092416,
+        "last_write_utc":  "2026-12-27T09:39:18.3659546Z",
+        "sha256":  "D17B34134D211991042410A179885ED08381B120210E21A14CC1C9D89FCE2558"
+    },
+    {
+        "path":  "radiance_home/architectures/llama_dense_fp8.dll",
+        "bytes":  212992,
+        "last_write_utc":  "2026-12-27T09:36:17.1251343Z",
+        "sha256":  "1AF04DEA5CEDA866981F7B8044C480E6B174CFF286B78E77ABAFE2CF8B3CA98D"
+    }
+]

@@ -26,6 +26,11 @@ def sha256(path: Path) -> str:
     return digest.hexdigest().upper()
 
 
+def absolute_without_following_links(path: Path) -> Path:
+    """Normalize an absolute path without resolving junctions/symlinks."""
+    return Path(os.path.abspath(os.fspath(path)))
+
+
 def port_is_free(port: int) -> bool:
     with socket.socket() as sock:
         sock.settimeout(0.3)
@@ -220,9 +225,11 @@ def main():
     parser.add_argument('--startup-timeout', type=int, default=600)
     parser.add_argument('--request-timeout', type=int, default=600)
     args = parser.parse_args()
-    build, rocm = args.build.resolve(), args.rocm.resolve()
-    iq8r, bf16 = args.iq8r_model.resolve(), args.bf16_model.resolve()
-    out = args.out.resolve()
+    build = absolute_without_following_links(args.build)
+    rocm = absolute_without_following_links(args.rocm)
+    iq8r = absolute_without_following_links(args.iq8r_model)
+    bf16 = absolute_without_following_links(args.bf16_model)
+    out = absolute_without_following_links(args.out)
     if not port_is_free(args.port):
         parser.error(f'port is already in use: {args.port}; stop other model services first')
     for path in (build / 'bin/radiance-kvmem-server.exe', build / 'radiance_home/kernels/libr3diqr.dll',

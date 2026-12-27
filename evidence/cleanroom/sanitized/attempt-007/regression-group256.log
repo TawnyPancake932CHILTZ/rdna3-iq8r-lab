@@ -1,0 +1,32 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+GPU=AMD Radeon RX 7800 XT arch=gfx1101 PCI=0000:0d:00.0 free=17011474432 total=17163091968
+max_abs=7.3338013 PASS gemm B8 L0 run16 M1 N256 K256 group256 scale=iq8r-folded
+max_abs=15.810089 PASS gemm B8 L0 run16 M2 N256 K256 group256 scale=iq8r-folded
+max_abs=13.685364 PASS gemm B8 L0 run16 M16 N256 K256 group256 scale=iq8r-folded
+max_abs=15.97876 PASS gemm B8 L0 run16 M17 N256 K256 group256 scale=iq8r-folded
+max_abs=26.954895 PASS gemm B8 L0 run16 M64 N256 K256 group256 scale=iq8r-folded
+max_abs=27.783386 PASS gemm B8 L0 run16 M65 N256 K256 group256 scale=iq8r-folded
+max_abs=26.250244 PASS gemm B8 L0 run16 M129 N256 K256 group256 scale=iq8r-folded
+max_abs=29.91925 PASS gemm B8 L0 run16 M256 N256 K256 group256 scale=iq8r-folded
+max_abs=31.786116 PASS gemm B8 L0 run16 M1 N256 K5120 group256 scale=iq8r-folded
+max_abs=63.443222 PASS gemm B8 L0 run16 M65 N256 K5120 group256 scale=iq8r-folded
+max_abs=63.36742 PASS gemm B8 L0 run16 M129 N256 K5120 group256 scale=iq8r-folded
+max_abs=63.597804 PASS gemm B8 L0 run16 M256 N256 K5120 group256 scale=iq8r-folded
+PASS quant gated0 M1 N5120 group256 padded-pitches
+PASS quant gated0 M17 N5120 group256 padded-pitches
+PASS quant gated0 M256 N5120 group256 padded-pitches
+PASS quant gated1 M1 N5120 group256 padded-pitches
+PASS quant gated1 M17 N5120 group256 padded-pitches
+PASS quant gated1 M256 N5120 group256 padded-pitches
+fp64_norm_max_abs=0.0077541114 PASS norm M1 residual0 wf320 wadd0 group256 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.0078106913 PASS norm M25 residual1 wf321 wadd0 group256 code_delta=0 scale_abs=2.9802322e-08
+fp64_norm_max_abs=0.015624842 PASS norm M256 residual1 wf320 wadd1 group256 code_delta=1 scale_abs=6.1511993e-05
+max_abs=0 PASS gated GEMM B8 M1 group256 scale=iq8r-fallback independent CPU pipeline
+max_abs=0 PASS gated GEMM B8 M16 group256 scale=iq8r-fallback independent CPU pipeline
+max_abs=0.00012969971 PASS signed FWHT128 logits M1 N256 K2048 padded pitches, exact layout round-trip, guards
+max_abs=5.7220459e-05 PASS signed FWHT128 logits M2 N256 K256 padded pitches, exact layout round-trip, guards
+max_abs=0.0002784729 PASS signed FWHT128 logits M17 N256 K5120 padded pitches, exact layout round-trip, guards
+max_abs=1.1444092e-05 PASS signed unrotated logits M1 N256 K2048 padded pitches, exact layout round-trip, guards
+max_abs=1.9073486e-05 PASS signed unrotated logits M17 N256 K5120 padded pitches, exact layout round-trip, guards
+max_abs=1.9073486e-05 PASS signed unrotated logits M1 N130560 K2048 padded pitches, exact layout round-trip, guards
+IQ8R_GROUP256_NUMERICAL_PASS

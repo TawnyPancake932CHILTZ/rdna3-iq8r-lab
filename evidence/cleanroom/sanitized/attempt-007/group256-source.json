@@ -1,0 +1,198 @@
+{
+  "mode": "group256-patched-files",
+  "source": "<LOCAL_PATH>",
+  "files": [
+    {
+      "path": "libr3diqr/audit_gpu_test.inc",
+      "bytes": 1188,
+      "sha256": "ED353AB3DA548879F0F7DB7FFF6524E1E39356B8780ECD516D349E0CD64A45CF"
+    },
+    {
+      "path": "libr3diqr/CMakeLists.txt",
+      "bytes": 2949,
+      "sha256": "25CDA7F9BF7E25185D0468D69706BFABE27BDAB71D78E5F76F1935015976B895"
+    },
+    {
+      "path": "libr3diqr/dflash_gpu_test.inc",
+      "bytes": 11792,
+      "sha256": "6B320A451445307B8FDE41E0AB96A724BDCD0BC25B4AEDA391958D1E70E7A778"
+    },
+    {
+      "path": "libr3diqr/fusion_gpu_test.inc",
+      "bytes": 8904,
+      "sha256": "C6FB5E8AA8E4ED2906C73AC9FF4F298E7040FE06DA68EBB60877723F0794BFD6"
+    },
+    {
+      "path": "libr3diqr/iqr_bench.inc",
+      "bytes": 3142,
+      "sha256": "DDD90C4FF638F6CA56B191B668891D443102BE15E51D61FE579A4EA966AC6A1D"
+    },
+    {
+      "path": "libr3diqr/iqr_gpu_test.cpp",
+      "bytes": 43007,
+      "sha256": "68BCD80BB3DBB52BBE5A33042F069CDA38CCB5F3BEEE50DCC1F97DC84FBFC941"
+    },
+    {
+      "path": "libr3diqr/r3di_args.h",
+      "bytes": 22667,
+      "sha256": "DAAE63E70557500CB844BF8D1A29AB56050F92536860A3B207CAEE0AAB3E81F0"
+    },
+    {
+      "path": "libr3diqr/r3di_device.h",
+      "bytes": 1542,
+      "sha256": "63B0C218312A9F4EE47BFE8C89BF4F732AEC79DA6F686568B0388A2C6498445A"
+    },
+    {
+      "path": "libr3diqr/r3di_dflash.hip",
+      "bytes": 1833,
+      "sha256": "123BC0013F79865602CFC99894F6F6EBDB2646A896F285053B9B92381DE1AC18"
+    },
+    {
+      "path": "libr3diqr/r3di_dflash_conv_body.h",
+      "bytes": 4766,
+      "sha256": "71A6B72A1023424FB1BAAD48AE1605CABACF4A0541B8F8EC0A56D59173CA6D4A"
+    },
+    {
+      "path": "libr3diqr/r3di_enc.h",
+      "bytes": 5120,
+      "sha256": "3E37CA9199DE9BF557C8B7FBD90BF3678A557EA06A578939E0DC4341660633B8"
+    },
+    {
+      "path": "libr3diqr/r3di_fp8_frag.h",
+      "bytes": 2083,
+      "sha256": "230D9C79832865DBB8EE9D17EB4ED8D44909B4A18A7F4EB28B617D569DED971E"
+    },
+    {
+      "path": "libr3diqr/r3di_frag_decode.h",
+      "bytes": 1440,
+      "sha256": "2BE03E76DC14152B495F8D66714BF3481841F9C23225819C71DC67373B38A76F"
+    },
+    {
+      "path": "libr3diqr/r3di_gated.h",
+      "bytes": 1926,
+      "sha256": "4BADDF39F4D5BF0B4D7E78483CBC895B0E359929CA9163A869AC04D756C17F0F"
+    },
+    {
+      "path": "libr3diqr/r3di_gemm.hip",
+      "bytes": 14104,
+      "sha256": "23649881F4547624F479CAE3CBFD017D83ED66E541C590377B257CB107B261E4"
+    },
+    {
+      "path": "libr3diqr/r3di_gemv.h",
+      "bytes": 3085,
+      "sha256": "C034719CF15B991CF19BB76CB8B6135FFC74EE1DF94C2834C2A9C398E6A32F59"
+    },
+    {
+      "path": "libr3diqr/r3di_hsimd.h",
+      "bytes": 3968,
+      "sha256": "4EC014CE78D035AD989E4DFA7AAA8CA8BB2052B0767CF606BA219991D6A2BB20"
+    },
+    {
+      "path": "libr3diqr/r3di_hsimd_kernels.cpp",
+      "bytes": 37168,
+      "sha256": "8F6F0966AF79A97F2B204E1E29E695B788E16F62399E2D4CB897FB1D825974DB"
+    },
+    {
+      "path": "libr3diqr/r3di_hsimd_scalar.cpp",
+      "bytes": 287,
+      "sha256": "F08954B6AC6215478374D65D89FC33951B6C46DE7ECDB51B662354B32B68B260"
+    },
+    {
+      "path": "libr3diqr/r3di_iqr.h",
+      "bytes": 12912,
+      "sha256": "D150C07F76123A1820C03B11B4A1B1C709038E934125F565F32596397592E60C"
+    },
+    {
+      "path": "libr3diqr/r3di_iqr_dec.h",
+      "bytes": 21787,
+      "sha256": "A0DF907CC8D18FC8C817CBF41933D7D3A4745879D6EB9895EDB00EA43011D6E4"
+    },
+    {
+      "path": "libr3diqr/r3di_iqr_embed.hip",
+      "bytes": 6862,
+      "sha256": "B8E8554EC6C4F620A37C29E23C79EBF481D823C2297C66F70DABD9B3160A6FA2"
+    },
+    {
+      "path": "libr3diqr/r3di_iqr_layout.cpp",
+      "bytes": 48773,
+      "sha256": "B4359F2073D269EA869503CEB818F64EF64FB212F680F504AC631CC3BD168CFF"
+    },
+    {
+      "path": "libr3diqr/r3di_keyed.h",
+      "bytes": 1867,
+      "sha256": "B4CDB23E89B6724E9A3DC6F6BA697F5D0E1FB5C7C98B0C88B8E32EB61AD6A0E6"
+    },
+    {
+      "path": "libr3diqr/r3di_keyed.hip",
+      "bytes": 3152,
+      "sha256": "C94A143D4F4EDCA9EF2AD427C6ABC14995822B4FB615DFEAE146E67E5C0A74A9"
+    },
+    {
+      "path": "libr3diqr/r3di_narrow.h",
+      "bytes": 2999,
+      "sha256": "31C572198ACE4A4C2BD1DA409DBE96D12D52A4FE5130BFE25A03E7A78B22777B"
+    },
+    {
+      "path": "libr3diqr/r3di_par.h",
+      "bytes": 1150,
+      "sha256": "B9885C8447D3804DC3EABD7BB3D83822B05AB81E3652328ECB152D21E8C84C90"
+    },
+    {
+      "path": "libr3diqr/r3di_plugin.h",
+      "bytes": 72520,
+      "sha256": "9F97D10068F3FADA7E70FC86BCCFE0ABE037320BCF54862F252D763E35D348F8"
+    },
+    {
+      "path": "libr3diqr/r3di_prefill_body.h",
+      "bytes": 18762,
+      "sha256": "C7787F76DD82B86281F8CB0B3231D6D5A527C618009FB0794284488BB5A36C5A"
+    },
+    {
+      "path": "libr3diqr/r3di_prefill_decode.h",
+      "bytes": 5077,
+      "sha256": "CA07033877C04F3A5479A84BA689903CF6FDC64B29CCE8BFB05D728FA243FC2B"
+    },
+    {
+      "path": "libr3diqr/r3di_quant.hip",
+      "bytes": 7147,
+      "sha256": "E7052F8070E1B78B618DF5826D55FED44DDD870BF9347AF7938C613687119D8C"
+    },
+    {
+      "path": "libr3diqr/r3di_rope.hip",
+      "bytes": 16481,
+      "sha256": "1D3E6BD1B424D79D79645730BD20EB824ACCF4317C684C383EBA0DCBF20984F3"
+    },
+    {
+      "path": "libr3diqr/r3di_rows.cpp",
+      "bytes": 14313,
+      "sha256": "5324AF1AA1BC00D9F3F07716DAAF26333AFA1E6E7F8C64305863936B602C02B5"
+    },
+    {
+      "path": "libr3diqr/r3di_schemas.inc",
+      "bytes": 3200,
+      "sha256": "A4FD07A3EF9492D925648A04A87FFC5B4E1887FE530DC5031BF482EBB6052B2E"
+    },
+    {
+      "path": "libr3diqr/r3di_vocab.hip",
+      "bytes": 28450,
+      "sha256": "2DCB49C0ED40DEAC129D1EE754F0857392AFE84E3FA43DBA998D0FCAF4E1A7BA"
+    },
+    {
+      "path": "libr3diqr/r3di_wmma.h",
+      "bytes": 3214,
+      "sha256": "AE34BD4DAE93BDA71438F595A577C566C2603F1C7C967B27B4F95F79476309C2"
+    },
+    {
+      "path": "libr3diqr/w2_bench.inc",
+      "bytes": 4408,
+      "sha256": "C2E4195ED49FDDA4F31B8F5CF71576815EE70228F99FB47C8AA7F4059C53C960"
+    },
+    {
+      "path": "libr3diqr/windows_host_test.cpp",
+      "bytes": 3701,
+      "sha256": "36CDFA019969AF187528006E42DA02E464913718A03E852B22C5114880E7C9C2"
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

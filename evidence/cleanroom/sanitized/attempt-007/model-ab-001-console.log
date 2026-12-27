@@ -1,0 +1,37 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+===== iq8r server log tail =====
+I device: native HIP runtime backend, 1 device(s) [0:gfx1101]
+I fleet: 1 model(s) on card(s) 0; 1 load now, the rest on demand
+I model minicpm5-validation: loading on card(s) 0
+I model: openbmb/MiniCPM5-2B  arch=llama  quant=bf16  42 layers  131072 ctx
+I vocab: end-of-generation also on <|im_end|>=130073 (a control token the container declares neither as eos nor eot; without this a turn ending on it runs on)
+D tokenizer.cpp:781  vocab: 130560 tokens, 129794 merges, 510 special, 2 eog, 4 chain steps, kind 1
+D tokenizer.cpp:1463  tokenizer: step Split(\p{N}{1,3} behavior=1 invert=0) [dfa: 5 states, 2 classes]
+D tokenizer.cpp:1463  tokenizer: step Split((?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}+| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+ behavior=1 invert=0) [dfa: 19 states, 15 classes]
+D tokenizer.cpp:1463  tokenizer: step ByteLevel(add_prefix_space=0 use_regex=0)
+D tokenizer.cpp:1463  tokenizer: step decode ByteLevel
+I vocab: 130560 tokens, bos=0 eos=1
+D gbnf_mask.cpp:341  gbnf: vocabulary index over 130560 tokens: trie of 231509 nodes, depth 1025; 112/78/0 pieces resume a split character; 14.0 MiB, built in 55 ms
+I gbnf: vocabulary index built in 55 ms, 13.95 MiB
+Exception Code: 0xE06D7363
+0x00007FFBD06DFE0A, <LOCAL_PATH> + 0xBFE0A byte(s), RaiseException() + 0x8A byte(s)
+0x00007FFBB9BF344F, <LOCAL_PATH> + 0x344F byte(s), _is_exception_typeof() + 0x21FF byte(s)
+0x00007FFBD2F211E6, <LOCAL_PATH> + 0x1211E6 byte(s), RtlCaptureContext2() + 0x4A6 byte(s)
+0x00007FFA96743BB1, <LOCAL_PATH> + 0x813BB1 byte(s), ?start@Engine@rad@@QEAAHXZ() + 0x771 byte(s)
+0x00007FFA9666B19F, <LOCAL_PATH> + 0x73B19F byte(s), ?run@fleet@rad@@YAHAEAUFleetConfig@12@V?$function@$$A6A?AV?$unique_ptr@VStepObserver@rad@@U?$default_delete@VStepObserver@rad@@@std@@@std@@AEBUConfig@rad@@@Z@std@@@Z() + 0xB4CF byte(s)
+0x00007FFA966620A4, <LOCAL_PATH> + 0x7320A4 byte(s), ?run@fleet@rad@@YAHAEAUFleetConfig@12@V?$function@$$A6A?AV?$unique_ptr@VStepObserver@rad@@U?$default_delete@VStepObserver@rad@@@std@@@std@@AEBUConfig@rad@@@Z@std@@@Z() + 0x23D4 byte(s)
+0x00007FFA966608BF, <LOCAL_PATH> + 0x7308BF byte(s), ?run@fleet@rad@@YAHAEAUFleetConfig@12@V?$function@$$A6A?AV?$unique_ptr@VStepObserver@rad@@U?$default_delete@VStepObserver@rad@@@std@@@std@@AEBUConfig@rad@@@Z@std@@@Z() + 0xBEF byte(s)
+0x00007FF6DF2E2682, <LOCAL_PATH> + 0x2682 byte(s)
+0x00007FF6DF3D1260, <LOCAL_PATH> + 0xF1260 byte(s)
+0x00007FFBD1F9E957, <LOCAL_PATH> + 0x2E957 byte(s), BaseThreadInitThunk() + 0x17 byte(s)
+0x00007FFBD2E0427C, <LOCAL_PATH> + 0x427C byte(s), RtlUserThreadStart() + 0x2C byte(s)
+Traceback (most recent call last):
+  File "<LOCAL_PATH>", line 262, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "<LOCAL_PATH>", line 237, in main
+    iq8r_result = run_side('iq8r', iq8r, build, rocm, out, args.port, args.startup_timeout, args.request_timeout)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<LOCAL_PATH>", line 123, in run_side
+    raise RuntimeError(f'{label} server exited with {process.returncode} during load')
+RuntimeError: iq8r server exited with 3765269347 during load

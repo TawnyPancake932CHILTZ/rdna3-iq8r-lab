@@ -53,16 +53,29 @@ def main():
         result['lab'] = {'path': str(repo), 'commit': commit, 'clean': not dirty, 'status': dirty}
         if dirty:
             failures.append('lab repository has uncommitted changes')
-        head = git(source, 'rev-parse', 'HEAD')
-        changed = git(source, 'diff', '--name-only').splitlines()
-        diff_check = subprocess.run(['git', '-C', str(source), 'diff', '--check'], capture_output=True, text=True)
-        result['source'] = {'head': head, 'changed_files': changed, 'diff_check_exit': diff_check.returncode}
+        if (source / '.git').exists():
+            head = git(source, 'rev-parse', 'HEAD')
+            changed = git(source, 'diff', '--name-only').splitlines()
+            diff_check = subprocess.run(['git', '-C', str(source), 'diff', '--check'], capture_output=True, text=True)
+            result['source'] = {'head': head, 'git_metadata': True, 'changed_files': changed, 'diff_check_exit': diff_check.returncode}
+            if diff_check.returncode:
+                failures.append('source git diff --check failed: ' + diff_check.stdout + diff_check.stderr)
+        else:
+            manifest = json.loads((source / '.radiance-source-manifest.json').read_text(encoding='utf-8'))
+            head = manifest['revision']
+            patch_path = repo / 'patches/minicpm5-iq8r-group256-rdna3.patch'
+            changed = sorted(line.split(' b/', 1)[1] for line in patch_path.read_text(encoding='utf-8').splitlines()
+                             if line.startswith('diff --git a/') and ' b/' in line)
+            reverse = subprocess.run(['git', '-C', str(source), 'apply', '--reverse', '--check', str(patch_path)],
+                                     capture_output=True, text=True)
+            result['source'] = {'head': head, 'git_metadata': False, 'changed_files': changed,
+                                'offline_reverse_patch_check_exit': reverse.returncode}
+            if reverse.returncode:
+                failures.append('offline reverse patch check failed: ' + reverse.stdout + reverse.stderr)
         if head != 'ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7':
             failures.append(f'unexpected Radiance HEAD: {head}')
         if any(path.startswith('libr3d/') for path in changed):
             failures.append('split-KV or another libr3d change is present in the Group256 baseline')
-        if diff_check.returncode:
-            failures.append('source git diff --check failed: ' + diff_check.stdout + diff_check.stderr)
         source_check = subprocess.run([sys.executable, str(repo / 'scripts/SourceIdentity.py'), 'patched',
             '--source', str(source), '--expected-csv', str(repo / 'manifests/group256-source-files-sha256.csv'),
             '--out', str(out.parent / 'hash-source-files.json')], capture_output=True, text=True)

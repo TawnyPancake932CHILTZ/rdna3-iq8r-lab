@@ -61,6 +61,19 @@ powershell -ExecutionPolicy Bypass -File scripts/Build-MiniCPM.ps1 `
 4. 只应用 `patches/minicpm5-iq8r-group256-rdna3.patch`。baseline 不应用 split-KV 或 Ornith 候选补丁。
 5. 核对 Group256 修改后的源码文件哈希，再从空 build 目录编译服务、架构插件、内核和回归程序。
 
+若本机代理使 Git 的 schannel／CA 校验无法完成，不要关闭证书校验。可显式使用已通过相同身份校验的离线源：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/Build-MiniCPM.ps1 `
+  -WorkRoot $Work -Rocm $Rocm -JsonInclude $Json -Jobs 8 `
+  -KvmemMirror 'D:\mirrors\kvmem' `
+  -RadianceArchive 'D:\mirrors\radiance-ddcb9c69-base-patched'
+```
+
+- `KvmemMirror` 必须含固定 KVMem Git commit；脚本用 `git clone --no-local` 重新克隆，不采用其工作区改动。
+- `RadianceArchive` 必须是无 `.git` 的固定源码快照，含 `.radiance-source-manifest.json`，且完整匹配 1860 文件清单和五个基础补丁；脚本复制后重新校验，不是复用旧 build。
+- 两种模式都会从空目录编译。离线模式在核验时以反向 `git apply --check` 和全部文件哈希替代 Git working-tree diff，并明确记录 `git_metadata=false`。
+
 ## 5. group128＋group256 完整回归与数值专项
 
 ```powershell

@@ -3,6 +3,8 @@ param(
     [Parameter(Mandatory=$true)][string]$WorkRoot,
     [Parameter(Mandatory=$true)][string]$Rocm,
     [Parameter(Mandatory=$true)][string]$JsonInclude,
+    [string]$KvmemMirror,
+    [string]$RadianceArchive,
     [ValidateRange(1, 64)][int]$Jobs = 8
 )
 $ErrorActionPreference = 'Stop'
@@ -56,15 +58,32 @@ try {
     $Kvmem = Join-Path $SourceDir 'kvmem'
     $Radiance = Join-Path $SourceDir 'radiance-native'
     New-Item -ItemType Directory -Path $SourceDir | Out-Null
-    Invoke-Checked $Git @('init', $Kvmem)
-    Invoke-Checked $Git @('-C', $Kvmem, 'remote', 'add', 'origin', 'https://github.com/kvmem/kvmem.git')
-    Invoke-Checked $Git @('-C', $Kvmem, 'fetch', '--depth=1', 'origin', 'ecfcc82f75348f453982a21352397e2d39c45a25')
-    Invoke-Checked $Git @('-C', $Kvmem, 'checkout', '--detach', 'FETCH_HEAD')
+    $Offline = [bool]$KvmemMirror -or [bool]$RadianceArchive
+    if ($Offline -and (-not $KvmemMirror -or -not $RadianceArchive)) { throw 'Offline mode requires both KvmemMirror and RadianceArchive.' }
+    if ($Offline) {
+        Invoke-Checked $Git @('clone', '--no-local', $KvmemMirror, $Kvmem)
+        Invoke-Checked $Git @('-C', $Kvmem, 'checkout', '--detach', 'ecfcc82f75348f453982a21352397e2d39c45a25')
+        if (Test-Path -LiteralPath (Join-Path $RadianceArchive '.git')) { throw 'RadianceArchive must be the checksummed source snapshot, not a working Git checkout.' }
+        if (-not (Test-Path -LiteralPath (Join-Path $RadianceArchive '.radiance-source-manifest.json') -PathType Leaf)) { throw 'RadianceArchive lacks its pinned source manifest.' }
+        Copy-Item -LiteralPath $RadianceArchive -Destination $Radiance -Recurse
+        $SourceManifest = Get-Content -LiteralPath (Join-Path $Radiance '.radiance-source-manifest.json') -Raw | ConvertFrom-Json
+        $Pin = Get-Content -LiteralPath (Join-Path $LabRoot 'manifests\pre-baseline.json') -Raw | ConvertFrom-Json
+        if ($SourceManifest.revision -ne $Pin.radiance.commit) { throw 'Offline Radiance archive revision mismatch.' }
+        if (Compare-Object @($SourceManifest.patches) @($Pin.base_patch_sha256_ordered)) { throw 'Offline Radiance base patch chain mismatch.' }
+        $RadianceHead = $SourceManifest.revision
+    } else {
+        Invoke-Checked $Git @('init', $Kvmem)
+        Invoke-Checked $Git @('-C', $Kvmem, 'remote', 'add', 'origin', 'https://github.com/kvmem/kvmem.git')
+        Invoke-Checked $Git @('-C', $Kvmem, 'fetch', '--depth=1', 'origin', 'ecfcc82f75348f453982a21352397e2d39c45a25')
+        Invoke-Checked $Git @('-C', $Kvmem, 'checkout', '--detach', 'FETCH_HEAD')
+    }
     $KvmemHead = (& $Git -C $Kvmem rev-parse HEAD).Trim()
     if ($KvmemHead -ne 'ecfcc82f75348f453982a21352397e2d39c45a25') { throw "Unexpected KVMem HEAD: $KvmemHead" }
-    $Prepare = Join-Path $Kvmem 'backends\radiance\tools\prepare_native.py'
-    Invoke-Checked $Python @($Prepare, '--destination', $Radiance)
-    $RadianceHead = (& $Git -C $Radiance rev-parse HEAD).Trim()
+    if (-not $Offline) {
+        $Prepare = Join-Path $Kvmem 'backends\radiance\tools\prepare_native.py'
+        Invoke-Checked $Python @($Prepare, '--destination', $Radiance)
+        $RadianceHead = (& $Git -C $Radiance rev-parse HEAD).Trim()
+    }
     if ($RadianceHead -ne 'ddcb9c69bb6c9ff270f8436bd4c059fba88ac6b7') { throw "Unexpected Radiance HEAD: $RadianceHead" }
     Invoke-Checked $Python @((Join-Path $PSScriptRoot 'SourceIdentity.py'), 'baseline', '--source', $Radiance, '--expected-csv', (Join-Path $LabRoot 'manifests\baseline-radiance-source-manifest.csv'), '--out', (Join-Path $StateDir 'baseline-source-verification.json'))
     $Patch = Join-Path $LabRoot 'patches\minicpm5-iq8r-group256-rdna3.patch'
@@ -72,13 +91,13 @@ try {
     if ($PatchHash -ne 'BCD3BCB52AB17C577B08162D78B828C6E73845EC6A52FE11E6B19C37BD94AE2A') { throw "Group256 patch SHA256 mismatch: $PatchHash" }
     Invoke-Checked $Git @('-C', $Radiance, 'apply', '--check', $Patch)
     Invoke-Checked $Git @('-C', $Radiance, 'apply', $Patch)
-    Invoke-Checked $Git @('-C', $Radiance, 'diff', '--check')
+    if (-not $Offline) { Invoke-Checked $Git @('-C', $Radiance, 'diff', '--check') }
     Invoke-Checked $Python @((Join-Path $PSScriptRoot 'SourceIdentity.py'), 'patched', '--source', $Radiance, '--expected-csv', (Join-Path $LabRoot 'manifests\group256-source-files-sha256.csv'), '--out', (Join-Path $StateDir 'group256-source-verification.json'))
-    $Changed = @(& $Git -C $Radiance diff --name-only | Sort-Object)
     $ExpectedChanged = @(Select-String -LiteralPath $Patch -Pattern '^diff --git a/(.+?) b/' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object)
+    $Changed = if ($Offline) { $ExpectedChanged } else { @(& $Git -C $Radiance diff --name-only | Sort-Object) }
     if (Compare-Object $Changed $ExpectedChanged) { throw "Patched file inventory differs. Actual: $($Changed -join ', ')" }
     $SourceDiff = Join-Path $StateDir 'applied-group256.diff'
-    & $Git -C $Radiance diff --binary | Out-File -LiteralPath $SourceDiff -Encoding utf8
+    if ($Offline) { Copy-Item -LiteralPath $Patch -Destination $SourceDiff } else { & $Git -C $Radiance diff --binary | Out-File -LiteralPath $SourceDiff -Encoding utf8 }
     if ((Get-FileHash -LiteralPath $SourceDiff -Algorithm SHA256).Hash.Length -ne 64) { throw 'Could not hash applied source diff.' }
 
     $Build = Join-Path $WorkRoot 'build'
@@ -103,6 +122,7 @@ try {
         "-DCMAKE_INSTALL_PREFIX=$Build\install", "-DRAD_DEFAULT_HOME=$Build\radiance_home"
     )
     [ordered]@{ kvmem_commit = $KvmemHead; radiance_commit = $RadianceHead; group256_patch_sha256 = $PatchHash;
+        source_mode = $(if ($Offline) { 'pinned-offline-source-and-git-mirror' } else { 'online-pinned-prepare-native' });
         configure = @($CMake) + $CMakeArgs; targets = @('radiance-kvmem-server', 'llama_dense_fp8', 'libr3d', 'libr3diqr', 'r3di_iqr_gpu_test');
         rocm = $Rocm; rc = $Rc; split_patch_applied = $false; ornith_patch_applied = $false } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $StateDir 'build-inputs.json') -Encoding utf8

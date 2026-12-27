@@ -33,6 +33,12 @@ try {
     $ProgramFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
     if (-not $ProgramFilesX86) { $ProgramFilesX86 = ${env:ProgramFiles(x86)} }
     if (-not $ProgramFilesX86) { throw 'Could not locate 32-bit Program Files; VS 2022 Build Tools discovery is unavailable.' }
+    # Some agent/service shells omit these standard variables; Launch-VsDevShell.ps1 also needs them.
+    Set-Item -LiteralPath 'Env:ProgramFiles(x86)' -Value $ProgramFilesX86
+    if (-not $env:ProgramFiles) {
+        $ProgramFiles64 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
+        if ($ProgramFiles64) { Set-Item -LiteralPath 'Env:ProgramFiles' -Value $ProgramFiles64 }
+    }
     $VSWhere = Join-Path $ProgramFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
     if (-not (Get-Command rc.exe -ErrorAction SilentlyContinue)) {
         if (-not (Test-Path -LiteralPath $VSWhere -PathType Leaf)) { throw 'rc.exe and vswhere.exe were not found. Install VS 2022 C++ Build Tools and the Windows SDK.' }

@@ -2,7 +2,7 @@
 
 一个在 **RX 7800 XT／gfx1101／Windows** 上验证过的实验基线，包含 Group256 补丁、MiniCPM5-2B 复现脚本、独立 split-KV 结果，以及 Ornith 的已知阻塞。欢迎 fork 后继续补 GDN group256，或验证其他模型和其他 RDNA3 显卡。
 
-> **当前状态：pre-baseline。** 正式 `v0.1-rdna3-iq8r-baseline` tag 只有在全新英文路径完成干净复现后才会创建。本仓库是 AI-assisted 实验材料，可能不持续维护，不是官方 Radiance／KVMem 发布。
+> **当前状态：离线固定源干净复现已通过。** 本次证据来自全新英文路径中的独立源码、空构建目录和最终二进制；在线默认获取路径仍受本机 TLS／代理影响，尚未验证。本仓库是 AI-assisted 实验材料，可能不持续维护，不是官方 Radiance／KVMem 发布。
 
 ## 三层成果，不混合归因
 
@@ -18,14 +18,39 @@
 
 | 项目 | 状态 | 范围 |
 |---|---|---|
-| MiniCPM5-2B IQ8R Group256 | 已有最终二进制实卡证据；等待本仓库干净复现 | RX 7800 XT、Windows、已记录配置 |
-| MiniCPM5-2B BF16 vs IQ8R | 已做同条件对照；等待本仓库干净复现 | 仅所列提示、长度与单并发配置 |
-| BF16 attention 16-split | 独立最终 A/B 已通过 | 只更换 `libr3d.dll`；trace 确认实际 16 splits |
-| KVMem 长上下文与标记召回 | 已有 spill／restore、标记召回及直接历史前缀恢复证据 | 不是 256K 或全面质量认证 |
+| MiniCPM5-2B IQ8R Group256 | 本仓库离线固定源干净复现已通过 | RX 7800 XT、Windows、已记录配置 |
+| MiniCPM5-2B BF16 vs IQ8R | 本次最终二进制同条件对照已通过 | 仅所列提示、长度与单并发配置 |
+| BF16 attention 16-split | 独立历史 A/B 已通过；不属于本次 baseline 新编译结果 | 只更换 `libr3d.dll`；trace 确认实际 16 splits |
+| KVMem 长上下文与标记召回 | 本次两侧均复核 spill／restore、标记召回及直接历史前缀恢复 | 不是 256K 或全面质量认证 |
 | Ornith-1.5-9B IQ8R | **WIP／部分验证／不进入 baseline 已通过行** | 阻塞于 GDN group256；端到端生成未成功 |
 | 其他 RDNA3 SKU／模型／形状 | 未验证 | 需要独立实验分支与证据 |
 
-## MiniCPM 本机受控结果摘要
+## 本次离线固定源干净复现
+
+第七次干净工作目录完成独立构建，随后只修正验收脚本的英文 junction 保留和精确历史回放；内核、补丁及最终二进制未再改动。最终 `model-ab-003` 输出 `MINICPM_VALIDATION_PASS`，哈希验收 `passed=true`、`failures=[]`。
+
+### Group256 与 KVMem
+
+- `IQ8R_GROUP256_NUMERICAL_PASS`、`IQR_GPU_QUALIFICATION_PASS`、`REGRESSION_PASS` 均出现。
+- IQ8R 与 BF16 均通过短回答、连续 128-token 生成、JSON、4868-token 首尾标记召回。
+- 两侧后续请求均为 `cached_tokens=4897`，日志均含 `KVMEM_PREFIX_RESUME ... exact_prefix=1`。
+- 两侧 KVMem 汇总均为 `spill=34`、`restore=1`。
+
+### IQ8R vs BF16：本次最终二进制、小样本量化对照
+
+| 用例 | IQ8R（token/s） | BF16（token/s） | IQ8R／BF16 |
+|---|---:|---:|---:|
+| 精确短回答 | 43.501 | 9.490 | 4.584× |
+| 连续 128-token | 16.524 | 7.341 | 2.251× |
+| JSON | 27.639 | 8.986 | 3.076× |
+| 4868-token 标记 | 3.261 | 2.622 | 1.243× |
+| 历史前缀后续请求 | 3.766 | 2.926 | 1.287× |
+
+这些数字只来自本次同一 EXE、Radiance home、插件、端口、服务参数、提示词和采样设置下更换模型的配对结果。它们不是 split-KV 对照，也不是 Group256 补丁前后消融；样本量小，不能外推为持续性能。完整七项数据、最终二进制哈希和失败尝试见 [VALIDATION.md](VALIDATION.md)。
+
+## 历史本机受控结果摘要
+
+以下历史结果用于说明研发过程，**不冒充本次干净复现的新二进制测量**。
 
 ### Group256 兼容性
 

@@ -1,10 +1,10 @@
 # 从零复现 MiniCPM5-2B Group256 baseline
 
-当前为 **pre-baseline** 流程。不要在旧实验目录中直接验收，也不要复用旧 build、旧 DLL、旧缓存或旧 `RADIANCE_*`／`KVMEM_*` 环境变量。
+本流程的**离线固定源路径**已于 2026-12-27 在全新英文路径中完成构建、完整回归、真实模型 A/B、KVMem 前缀恢复和哈希验收；结果见 [VALIDATION.md](VALIDATION.md)。在线默认获取路径尚未验证。不要在旧实验目录中直接验收，也不要复用旧 build、旧 DLL、旧缓存或旧 `RADIANCE_*`／`KVMEM_*` 环境变量。
 
 ## 1. 前置条件
 
-- Windows 11 x64；本记录使用 RX 7800 XT／gfx1101／16 GiB VRAM。
+- Windows x64；本轮干净复现记录为 build `26200.8457`，注册表 `ProductName` 原始字段为 `Windows 10 Pro`（原样保留，不据此擅自改写系统名称）；GPU 为 RX 7800 XT／gfx1101／16 GiB VRAM。
 - Git、Python 3、CMake、Ninja。
 - Visual Studio 2022 Build Tools 与 Windows SDK 资源编译器 `rc.exe`。
 - 匹配 gfx110x 的 ROCm/HIP SDK；历史 Group256 构建使用 10.1.0。

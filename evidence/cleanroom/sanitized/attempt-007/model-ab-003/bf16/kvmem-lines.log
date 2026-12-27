@@ -1,0 +1,143 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+I KVMEM_POOL_LIMIT resident_tokens=1792 logical_context=8192
+I KVMEM_POOL_MODE native_recycle_v2 budget=512 output_reserve=512
+I KVMEM_BATCH_POOL sequences=1 total_tokens=1792 per_sequence_budget=512
+I KVMEM_KEEP sink_tokens=128 recent_tokens=256 sink_blocks=1 recent_blocks=2 budget=512
+KVMEM_CAPTURE_EARLY_SEAL enabled=1 same_producer_stream=1
+I KVMEM_POOL rank=0 resident_tokens=1792 carved_bytes=77070336 logical_context=8192
+I KVMEM_STORAGE ram_bytes=2147483648 disk_bytes=0 io_queue_bytes=220200960 shared_sessions=1
+I KVMEM_HISTORY_BOUNDARY request=1 prompt=21 history_end=0 canonical_end=14
+I KVMEM_QUERY_SPAN session=1 begin=4 end=12 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=1 frontier=0 state_bytes=0
+I KVMEM_BATCH_ACTIVE sequences=1 tokens=21
+I KVMEM_QUERY_FROZEN session=1 begin=4 end=12 tokens=8
+I KVMEM_CANONICAL_INPUT request=1 end=14 accepted=22 known=1
+I KVMEM_SESSION_RETAIN request=1 frontier=22 output_tokens=2 accepted_rows=1 partial_tail=22 state_canonical=1
+I KVMEM_STATISTICS request=1 session=1 incarnation=1 tokens=22 steps=2 layers=42 complete=1 mean_k_l1=9932.00978 bytes=50600
+I KVMEM_SELECTION_SUMMARY session=1 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=1 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=22 logical_bytes=1376256 copied_bytes=1376256 borrowed_bytes=1376256
+I KVMEM_SESSION_CACHE entries=0 logical_bytes=1477984 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=2 retired=0 records=1 reason=inserted
+I KVMEM_SESSION_PARK_READY session=1 entries=1 pending=0
+I KVMEM_HISTORY_BOUNDARY request=2 prompt=25 history_end=0 canonical_end=18
+I KVMEM_QUERY_SPAN session=2 begin=4 end=16 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=2 frontier=0 state_bytes=0
+I KVMEM_QUERY_FROZEN session=2 begin=4 end=16 tokens=12
+I KVMEM_PREFIX_CAPTURE frontier=16 logical_bytes=688128 copied_bytes=688128 borrowed_bytes=688128
+I KVMEM_INPUT_RETAIN request=2 frontier=16 query=1 state_and_pages=1 extra_bytes=786256
+I KVMEM_INPUT_READY request=2 frontier=16
+I KVMEM_CANONICAL_INPUT request=2 end=18 accepted=152 known=1
+I KVMEM_SESSION_RETAIN request=2 frontier=152 output_tokens=128 accepted_rows=1 partial_tail=24 state_canonical=1
+I KVMEM_STATISTICS request=2 session=2 incarnation=2 tokens=152 steps=129 layers=42 complete=1 mean_k_l1=28009.1735 bytes=101024
+I KVMEM_SELECTION_SUMMARY session=2 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=2 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=152 logical_bytes=6881280 copied_bytes=6881280 borrowed_bytes=6881280
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=9326024 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=4 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=2 entries=1 pending=0
+I KVMEM_HISTORY_BOUNDARY request=3 prompt=39 history_end=0 canonical_end=32
+I KVMEM_QUERY_SPAN session=3 begin=4 end=30 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=3 frontier=0 state_bytes=0
+I KVMEM_QUERY_FROZEN session=3 begin=4 end=30 tokens=26
+I KVMEM_PREFIX_CAPTURE frontier=32 logical_bytes=1376256 copied_bytes=1376256 borrowed_bytes=1376256
+I KVMEM_INPUT_RETAIN request=3 frontier=32 query=1 state_and_pages=1 extra_bytes=1478096
+I KVMEM_INPUT_READY request=3 frontier=32
+I KVMEM_CANONICAL_INPUT request=3 end=32 accepted=51 known=1
+I KVMEM_SESSION_RETAIN request=3 frontier=51 output_tokens=13 accepted_rows=1 partial_tail=51 state_canonical=1
+I KVMEM_STATISTICS request=3 session=3 incarnation=4 tokens=51 steps=14 layers=42 complete=1 mean_k_l1=11067.1724 bytes=50600
+I KVMEM_SELECTION_SUMMARY session=3 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=3 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=51 logical_bytes=2752512 copied_bytes=2752512 borrowed_bytes=2752512
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=12188052 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=6 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=3 entries=1 pending=0
+I KVMEM_HISTORY_BOUNDARY request=4 prompt=26 history_end=0 canonical_end=19
+I KVMEM_QUERY_SPAN session=4 begin=4 end=17 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=4 frontier=0 state_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=16 logical_bytes=688128 copied_bytes=688128 borrowed_bytes=688128
+I KVMEM_INPUT_RETAIN request=4 frontier=16 query=1 state_and_pages=1 extra_bytes=786256
+I KVMEM_INPUT_READY request=4 frontier=16
+I KVMEM_QUERY_FROZEN session=4 begin=4 end=17 tokens=13
+I KVMEM_CANONICAL_INPUT request=4 end=19 accepted=30 known=1
+I KVMEM_SESSION_RETAIN request=4 frontier=30 output_tokens=5 accepted_rows=1 partial_tail=30 state_canonical=1
+I KVMEM_STATISTICS request=4 session=4 incarnation=6 tokens=30 steps=6 layers=42 complete=1 mean_k_l1=9585.97136 bytes=50600
+I KVMEM_SELECTION_SUMMARY session=4 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=4 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=30 logical_bytes=1376256 copied_bytes=1376256 borrowed_bytes=1376256
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=6604304 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=8 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=4 entries=1 pending=0
+I KVMEM_HISTORY_BOUNDARY request=5 prompt=27 history_end=0 canonical_end=20
+I KVMEM_QUERY_SPAN session=5 begin=4 end=18 proven=1 limit=256
+I KVMEM_QUERY_CHECKPOINT session=5 frontier=0 state_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=16 logical_bytes=688128 copied_bytes=688128 borrowed_bytes=688128
+I KVMEM_INPUT_RETAIN request=5 frontier=16 query=1 state_and_pages=1 extra_bytes=786256
+I KVMEM_INPUT_READY request=5 frontier=16
+I KVMEM_QUERY_FROZEN session=5 begin=4 end=18 tokens=14
+I KVMEM_CANONICAL_INPUT request=5 end=20 accepted=29 known=1
+I KVMEM_SESSION_RETAIN request=5 frontier=29 output_tokens=3 accepted_rows=1 partial_tail=29 state_canonical=1
+I KVMEM_STATISTICS request=5 session=5 incarnation=8 tokens=29 steps=4 layers=42 complete=1 mean_k_l1=9531.86142 bytes=50600
+I KVMEM_SELECTION_SUMMARY session=5 rounds=0 spill=0 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=5 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=29 logical_bytes=1376256 copied_bytes=1376256 borrowed_bytes=1376256
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=4528584 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=10 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=5 entries=1 pending=0
+I KVMEM_HISTORY_BOUNDARY request=6 prompt=4868 history_end=4608 canonical_end=4861
+I KVMEM_QUERY_SPAN session=6 begin=4603 end=4859 proven=1 limit=256
+I KVMEM_RESELECT session=6 frontier=768 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=1024 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=1280 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=1536 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=1792 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=2048 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=2304 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=2560 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=2816 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=3072 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=3328 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=3584 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=3840 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=4096 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=4352 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_QUERY_CHECKPOINT session=6 frontier=4352 state_bytes=0
+I KVMEM_RESELECT session=6 frontier=4608 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_RESELECT session=6 frontier=4848 visible=496 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_QUERY_FROZEN session=6 begin=4603 end=4859 tokens=256
+I KVMEM_QUERY_REPLAY_SKIP session=6 reason=replay_token_limit first_pass_preserved=1
+I KVMEM_CANONICAL_INPUT request=6 end=4861 accepted=4897 known=1
+I KVMEM_SESSION_RETAIN request=6 frontier=4897 output_tokens=30 accepted_rows=1 partial_tail=33 state_canonical=1
+I KVMEM_STATISTICS request=6 session=6 incarnation=10 tokens=4897 steps=49 layers=42 complete=1 mean_k_l1=606708.6 bytes=1966784
+I KVMEM_SELECTION_SUMMARY session=6 rounds=17 spill=34 restore=0
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=6 avoided_bytes=187170816 avoided_staging_peak_bytes=11010048
+I KVMEM_PREFIX_CAPTURE frontier=4897 logical_bytes=24084480 copied_bytes=24084480 borrowed_bytes=24084480
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=215700108 limit=2147483648 gpu_pages=0 pending=1
+I KVMEM_SESSION_PUBLISH group=12 retired=1 records=1 reason=replaced
+I KVMEM_SESSION_PARK_READY session=6 entries=1 pending=0
+I KVMEM_CHECKPOINT_SELECT request=7 purpose=terminal frontier=4897 lcp=4897
+I KVMEM_SESSION_FORK source=6 branch=7 frontier=4897 immutable_payload_shared=1
+I KVMEM_INPUT_CARRY request=7 frontier=4897 immutable_payload_shared=1
+I KVMEM_PREFIX_RESTORE bytes=24084480 kv_staging_bytes=16777216 batches=2
+I KVMEM_HISTORY_BOUNDARY request=7 prompt=4925 history_end=4864 canonical_end=4918
+I KVMEM_QUERY_SPAN session=7 begin=4902 end=4916 proven=1 limit=256
+I KVMEM_PREFIX_RESUME request=7 session=7 frontier=4897 exact_prefix=1
+I KVMEM_QUERY_CHECKPOINT session=7 frontier=4897 state_bytes=0
+I KVMEM_QUERY_FROZEN session=7 begin=4902 end=4916 tokens=14
+I KVMEM_QUERY_REPLAY session=7 begin=4897 end=4925 scorer=page-softmax fixed_selection=1 before_sampler=1
+I KVMEM_RESELECT session=7 frontier=4897 visible=417 spill=0 restore=1 mode=page-softmax original_positions=1
+I KVMEM_QUERY_REPLAY_DONE session=7 begin=4897 end=4925 before_sampler=1
+I KVMEM_CANONICAL_INPUT request=7 end=4918 accepted=4954 known=1
+I KVMEM_SESSION_RETAIN request=7 frontier=4954 output_tokens=30 accepted_rows=1 partial_tail=90 state_canonical=1
+I KVMEM_STATISTICS request=7 session=7 incarnation=12 tokens=4954 steps=33 layers=42 complete=1 mean_k_l1=606504.378 bytes=1966712
+I KVMEM_SELECTION_SUMMARY session=7 rounds=1 spill=0 restore=1
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=7 avoided_bytes=0 avoided_staging_peak_bytes=0
+I KVMEM_PREFIX_CAPTURE frontier=4954 logical_bytes=20643840 copied_bytes=4128768 borrowed_bytes=4128768
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=658877216 limit=2147483648 gpu_pages=0 pending=1

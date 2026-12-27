@@ -1,0 +1,42 @@
+{
+  "id": "chatcmpl-e06a27f5f0a8c00f2ff52b1f",
+  "object": "chat.completion",
+  "created": 1798364855,
+  "model": "minicpm5-validation",
+  "system_fingerprint": "radiance-2.0.0",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "ARCHIVE_MARKER_START = ZEPHYR-731904\nARCHIVE_MARKER_END = COPPER-285163"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 4868,
+    "completion_tokens": 30,
+    "total_tokens": 4898,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 4868,
+    "prompt_ms": 8682.1603,
+    "prompt_per_token_ms": 1.7835169063270335,
+    "prompt_per_second": 560.6899471782386,
+    "predicted_n": 30,
+    "predicted_ms": 8893.992,
+    "predicted_per_token_ms": 306.68937931034486,
+    "predicted_per_second": 3.2606280734230477,
+    "ttft_ms": 8689.4364,
+    "total_ms": 17583.4284
+  }
+}

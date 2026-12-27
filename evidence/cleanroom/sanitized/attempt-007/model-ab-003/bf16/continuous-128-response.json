@@ -1,0 +1,42 @@
+{
+  "id": "chatcmpl-fe95286734288c75a850f932",
+  "object": "chat.completion",
+  "created": 1798364889,
+  "model": "minicpm5-validation",
+  "system_fingerprint": "radiance-2.0.0",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "The world feels smaller here, as if the sky has stretched its arms to touch the water. As the first light of dawn begins to peel off the horizon, the lake takes on a soft, silvery glow. The air is cool and carries the faint scent of pine and damp earth. There are no ripples, only the gentle movement of the water, as if the lake itself is breathing.\n\nThe only sounds are the soft hum of the wind and the distant call of a bird. A few ducks glide across the surface, their feathers catching the light like tiny diamonds. The water is so clear that you can see the bottom, the stones"
+      },
+      "logprobs": null,
+      "finish_reason": "length"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 25,
+    "completion_tokens": 128,
+    "total_tokens": 153,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 25,
+    "prompt_ms": 291.9327,
+    "prompt_per_token_ms": 11.677308,
+    "prompt_per_second": 85.63617573502385,
+    "predicted_n": 128,
+    "predicted_ms": 17299.7939,
+    "predicted_per_token_ms": 136.21884960629922,
+    "predicted_per_second": 7.341127919448797,
+    "ttft_ms": 297.5869,
+    "total_ms": 17597.3808
+  }
+}

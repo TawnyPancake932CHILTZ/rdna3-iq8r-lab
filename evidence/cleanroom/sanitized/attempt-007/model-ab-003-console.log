@@ -1,0 +1,49 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+{
+  "passed": true,
+  "comparison": [
+    {
+      "name": "short-ok",
+      "iq8r_tokens_per_second": 43.50076778855147,
+      "bf16_tokens_per_second": 9.49048436585058,
+      "iq8r_over_bf16": 4.583619350881543
+    },
+    {
+      "name": "continuous-128",
+      "iq8r_tokens_per_second": 16.523765800574566,
+      "bf16_tokens_per_second": 7.341127919448797,
+      "iq8r_over_bf16": 2.2508483685181773
+    },
+    {
+      "name": "json-object",
+      "iq8r_tokens_per_second": 27.638949636996948,
+      "bf16_tokens_per_second": 8.985691409641571,
+      "iq8r_over_bf16": 3.075884578825018
+    },
+    {
+      "name": "arithmetic-a",
+      "iq8r_tokens_per_second": 23.262126241786763,
+      "bf16_tokens_per_second": 10.026557845092189,
+      "iq8r_over_bf16": 2.320051068490383
+    },
+    {
+      "name": "arithmetic-b",
+      "iq8r_tokens_per_second": 36.398976460781924,
+      "bf16_tokens_per_second": 9.743706418228136,
+      "iq8r_over_bf16": 3.73563969381181
+    },
+    {
+      "name": "long-marker",
+      "iq8r_tokens_per_second": 3.2606280734230477,
+      "bf16_tokens_per_second": 2.622414536640602,
+      "iq8r_over_bf16": 1.2433686695468131
+    },
+    {
+      "name": "long-followup-prefix",
+      "iq8r_tokens_per_second": 3.7662575865901906,
+      "bf16_tokens_per_second": 2.92561377788149,
+      "iq8r_over_bf16": 1.2873392978472475
+    }
+  ]
+}
+MINICPM_VALIDATION_PASS

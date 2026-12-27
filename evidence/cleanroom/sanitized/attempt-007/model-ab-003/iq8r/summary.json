@@ -1,0 +1,321 @@
+{
+  "label": "iq8r",
+  "model": "<LOCAL_PATH>",
+  "model_bytes": 3267162112,
+  "model_sha256": "6048448B1FFBB29DF9ED44D5277CC00FC71DB686959CC67F678C203E4D1D80AC",
+  "server_command": [
+    "<LOCAL_PATH>",
+    "--model",
+    "<LOCAL_PATH>",
+    "--radiance-home",
+    "<LOCAL_PATH>",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18427",
+    "--served-model-name",
+    "minicpm5-validation",
+    "--kernels",
+    "libr3diqr,libr3d",
+    "--tp",
+    "1",
+    "--max-num-seqs",
+    "1",
+    "--max-model-len",
+    "8192",
+    "--max-num-batched-tokens",
+    "256",
+    "--num-speculative-tokens",
+    "0",
+    "--spec-ngram",
+    "0",
+    "--mm-max-patches",
+    "0",
+    "--placement",
+    "all_vram",
+    "--embedding-placement",
+    "vram",
+    "--kv-cache-dtype",
+    "bf16",
+    "--state-cache-dtype",
+    "f32",
+    "--gpu-headroom-mib",
+    "1024",
+    "--host-headroom-mib",
+    "8192",
+    "--no-prefix-cache",
+    "--prefix-cache-mib",
+    "0",
+    "--deterministic",
+    "--kvmem-budget",
+    "512",
+    "--kvmem-block-tokens",
+    "128",
+    "--kvmem-replay-tokens",
+    "512",
+    "--kvmem-query-tokens",
+    "256",
+    "--kvmem-query-replay-tokens",
+    "512",
+    "--kvmem-host-mib",
+    "2048",
+    "--kvmem-sink-tokens",
+    "128",
+    "--kvmem-recent-tokens",
+    "256",
+    "--kvmem-cache-sessions",
+    "1",
+    "--kvmem-cache-min-tokens",
+    "0",
+    "--kvmem-rolling-generation",
+    "--kvmem-drafter",
+    "off",
+    "-vv"
+  ],
+  "passed": true,
+  "tests": [
+    {
+      "name": "short-ok",
+      "wall_seconds": 0.09299999999348074,
+      "finish_reason": "stop",
+      "text": "OK\n",
+      "usage": {
+        "prompt_tokens": 21,
+        "completion_tokens": 2,
+        "total_tokens": 23,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 21,
+        "prompt_ms": 63.262,
+        "prompt_per_token_ms": 3.0124761904761903,
+        "prompt_per_second": 331.9528310834308,
+        "predicted_n": 2,
+        "predicted_ms": 22.9881,
+        "predicted_per_token_ms": 22.9881,
+        "predicted_per_second": 43.50076778855147,
+        "ttft_ms": 69.185,
+        "total_ms": 92.17309999999999
+      },
+      "response_file": "short-ok-response.json",
+      "passed": true
+    },
+    {
+      "name": "continuous-128",
+      "wall_seconds": 7.75,
+      "finish_reason": "length",
+      "text": "The world feels smaller and softer as the sun begins to peek over the horizon. The lake, a vast expanse of still water, mirrors the sky in a way that makes the air feel even more calm. The gentle breeze carries the scent of pine and damp earth, a reminder of the tranquility that comes with nature.\n\nAs you sit by the water's edge, the only sounds are the soft lapping of the waves and the occasional chirp of a bird. The water's surface ripples slightly with each movement, creating a gentle, rhythmic sound that can be meditative. The clarity of the water allows you to see the small details of the\n",
+      "usage": {
+        "prompt_tokens": 25,
+        "completion_tokens": 128,
+        "total_tokens": 153,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 25,
+        "prompt_ms": 56.1875,
+        "prompt_per_token_ms": 2.2475,
+        "prompt_per_second": 444.9388209121246,
+        "predicted_n": 128,
+        "predicted_ms": 7685.8993,
+        "predicted_per_token_ms": 60.51889212598425,
+        "predicted_per_second": 16.523765800574566,
+        "ttft_ms": 62.0013,
+        "total_ms": 7747.9006
+      },
+      "response_file": "continuous-128-response.json",
+      "passed": true
+    },
+    {
+      "name": "json-object",
+      "wall_seconds": 0.5470000000059372,
+      "finish_reason": "stop",
+      "text": "{\"status\": \"ok\", \"count\": 2}\n",
+      "usage": {
+        "prompt_tokens": 39,
+        "completion_tokens": 13,
+        "total_tokens": 52,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 39,
+        "prompt_ms": 95.5067,
+        "prompt_per_token_ms": 2.4488897435897434,
+        "prompt_per_second": 408.34831483026846,
+        "predicted_n": 13,
+        "predicted_ms": 434.1699,
+        "predicted_per_token_ms": 36.180825,
+        "predicted_per_second": 27.638949636996948,
+        "ttft_ms": 101.45909999999999,
+        "total_ms": 535.629
+      },
+      "response_file": "json-object-response.json",
+      "passed": true
+    },
+    {
+      "name": "arithmetic-a",
+      "wall_seconds": 2.7810000000026776,
+      "finish_reason": "length",
+      "text": "287,  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...  ...\n",
+      "usage": {
+        "prompt_tokens": 26,
+        "completion_tokens": 64,
+        "total_tokens": 90,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 26,
+        "prompt_ms": 57.124199999999995,
+        "prompt_per_token_ms": 2.197084615384615,
+        "prompt_per_second": 455.14860601986555,
+        "predicted_n": 64,
+        "predicted_ms": 2708.2648999999997,
+        "predicted_per_token_ms": 42.98833174603174,
+        "predicted_per_second": 23.262126241786763,
+        "ttft_ms": 63.401999999999994,
+        "total_ms": 2771.6668999999997
+      },
+      "response_file": "arithmetic-a-response.json",
+      "passed": true,
+      "quality_note": "Recorded probe only; arithmetic correctness is not a Group256 pass/fail criterion."
+    },
+    {
+      "name": "arithmetic-b",
+      "wall_seconds": 0.11000000000058208,
+      "finish_reason": "stop",
+      "text": "932680\n",
+      "usage": {
+        "prompt_tokens": 27,
+        "completion_tokens": 3,
+        "total_tokens": 30,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 27,
+        "prompt_ms": 54.314099999999996,
+        "prompt_per_token_ms": 2.011633333333333,
+        "prompt_per_second": 497.10848564184994,
+        "predicted_n": 3,
+        "predicted_ms": 54.9466,
+        "predicted_per_token_ms": 27.4733,
+        "predicted_per_second": 36.398976460781924,
+        "ttft_ms": 60.5725,
+        "total_ms": 115.5191
+      },
+      "response_file": "arithmetic-b-response.json",
+      "passed": true,
+      "quality_note": "Recorded probe only; arithmetic correctness is not a Group256 pass/fail criterion."
+    },
+    {
+      "name": "long-marker",
+      "wall_seconds": 17.60899999999674,
+      "finish_reason": "stop",
+      "text": "ARCHIVE_MARKER_START = ZEPHYR-731904\nARCHIVE_MARKER_END = COPPER-285163\n",
+      "usage": {
+        "prompt_tokens": 4868,
+        "completion_tokens": 30,
+        "total_tokens": 4898,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 4868,
+        "prompt_ms": 8682.1603,
+        "prompt_per_token_ms": 1.7835169063270335,
+        "prompt_per_second": 560.6899471782386,
+        "predicted_n": 30,
+        "predicted_ms": 8893.992,
+        "predicted_per_token_ms": 306.68937931034486,
+        "predicted_per_second": 3.2606280734230477,
+        "ttft_ms": 8689.4364,
+        "total_ms": 17583.4284
+      },
+      "response_file": "long-marker-response.json",
+      "passed": true,
+      "markers_recovered": {
+        "ZEPHYR-731904": true,
+        "COPPER-285163": true
+      },
+      "prompt_tokens": 4868
+    },
+    {
+      "name": "long-followup-prefix",
+      "wall_seconds": 8.937999999994645,
+      "finish_reason": "stop",
+      "text": "ARCHIVE_MARKER_START = ZEPHYR-731904\nARCHIVE_MARKER_END = COPPER-285163\n",
+      "usage": {
+        "prompt_tokens": 4925,
+        "completion_tokens": 30,
+        "total_tokens": 4955,
+        "prompt_tokens_details": {
+          "cached_tokens": 4897
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "timings": {
+        "cache_n": 4897,
+        "prompt_n": 28,
+        "prompt_ms": 1215.3253,
+        "prompt_per_token_ms": 43.404475,
+        "prompt_per_second": 23.03909907906961,
+        "predicted_n": 30,
+        "predicted_ms": 7699.9513,
+        "predicted_per_token_ms": 265.5155620689655,
+        "predicted_per_second": 3.7662575865901906,
+        "ttft_ms": 1226.6095,
+        "total_ms": 8926.5608
+      },
+      "response_file": "long-followup-prefix-response.json",
+      "passed": true,
+      "markers_recovered": {
+        "ZEPHYR-731904": true,
+        "COPPER-285163": true
+      },
+      "cached_tokens": 4897
+    }
+  ],
+  "kvmem": {
+    "selection_summaries": 7,
+    "spill": 34,
+    "restore": 1,
+    "spill_restore_passed": true
+  },
+  "quality_limits": "Arithmetic is observational. These probes are not a comprehensive model-quality evaluation."
+}

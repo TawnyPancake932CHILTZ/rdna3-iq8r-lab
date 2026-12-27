@@ -27,7 +27,7 @@ function Invoke-Checked([string]$FilePath, [string[]]$CommandArgs) {
 }
 try {
     $Python = (Get-Command python -ErrorAction Stop).Source
-    foreach ($Variable in @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(RADIANCE_|KVMEM_|KV_DIAG_|ROCM|HIP_)' -or $_.Name -in @('CC', 'CXX', 'CMAKE_PREFIX_PATH') })) {
+    foreach ($Variable in @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(RADIANCE_|KVMEM_|KV_DIAG_|ROCM|HIP_|GIT_CONFIG_(COUNT|KEY_|VALUE_))' -or $_.Name -in @('CC', 'CXX', 'CMAKE_PREFIX_PATH') })) {
         Remove-Item -LiteralPath ('Env:' + $Variable.Name)
     }
     $ProgramFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)

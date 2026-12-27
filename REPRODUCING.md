@@ -105,9 +105,9 @@ python scripts/Run-MiniCPMValidation.py `
 
 - 确定性短回答与连续生成；
 - 相同功能／算术探针；
-- 4575-token 首尾标记召回；
+- 4300–5000 token 首尾标记召回（每侧实际 `prompt_tokens` 写入摘要）；
 - KVMem spill／restore 日志检查；
-- 直接后续请求的历史前缀恢复检查；
+- 直接后续请求的历史前缀恢复检查；后续消息必须回放首轮响应中的原始 assistant `content`，不能用同义改写或只保留标记的简化文本；
 - 两侧响应、usage、timings、服务日志和模型／二进制哈希留档。
 
 算术结果只记录，不把“两种精度都答错”自动判成补丁失败，也不把它当作量化无损证明。

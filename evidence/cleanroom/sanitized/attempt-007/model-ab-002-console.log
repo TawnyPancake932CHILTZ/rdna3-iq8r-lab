@@ -1,0 +1,131 @@
+SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.
+T engine.cpp:1704  step 264: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 264 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+T engine.cpp:1704  step 265: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 265 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=768 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 266: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 266 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=1024 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 267: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 267 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=1280 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 268: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 268 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=1536 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 269: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 269 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=1792 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 270: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 270 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=2048 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 271: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 271 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=2304 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 272: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 272 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=2560 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 273: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 273 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=2816 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 274: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 274 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=3072 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 275: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 275 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=3328 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 276: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 276 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=3584 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 277: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 277 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=3840 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 278: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 278 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=4096 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 279: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 279 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=4352 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 280: 256 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 280 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=4608 visible=512 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+T engine.cpp:1704  step 281: 240 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 281 in: [9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 9205 6259 35 1974 608 4052 9987 37484 37154 871 285 37123 5570 2770 285 7309 ...]
+I KVMEM_RESELECT session=7 frontier=4848 visible=496 spill=2 restore=0 mode=prefill-pressure-attention original_positions=1
+I KVMEM_PREFIX_CAPTURE frontier=4848 logical_bytes=21331968 copied_bytes=21331968 borrowed_bytes=21331968
+I KVMEM_INPUT_RETAIN request=7 frontier=4848 query=1 state_and_pages=1 extra_bytes=210602624
+I KVMEM_INPUT_READY request=7 frontier=4848
+I KVMEM_QUERY_CHECKPOINT session=7 frontier=4848 state_bytes=0
+T engine.cpp:1704  step 282: 48 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 282 in: [61913 11670 13655 37237 1085 84 11695 316 3481 3342 35 130073 220 130072 130071 220 8 130063 9 130063 79 5636 12804 71 34 18048 17726 36262 16965 34 10674 7395 ...]
+I KVMEM_QUERY_FROZEN session=7 begin=4885 end=4899 tokens=14
+I KVMEM_QUERY_REPLAY session=7 begin=4848 end=4908 scorer=page-softmax fixed_selection=1 before_sampler=1
+I KVMEM_RESELECT session=7 frontier=4848 visible=496 spill=0 restore=1 mode=page-softmax original_positions=1
+I KVMEM_PREFIX_CAPTURE frontier=4896 logical_bytes=23396352 copied_bytes=6881280 borrowed_bytes=6881280
+I KVMEM_INPUT_RETAIN request=7 frontier=4896 query=1 state_and_pages=1 extra_bytes=229241088
+T engine.cpp:1704  step 284: 48 tok / 1 seq, 0 logit row(s) -> tokens 0
+T engine.cpp:1715  step 284 in: [61913 11670 13655 37237 1085 84 11695 316 3481 3342 35 130073 220 130072 130071 220 8 130063 9 130063 79 5636 12804 71 34 18048 17726 36262 16965 34 10674 7395 ...]
+I KVMEM_INPUT_READY request=7 frontier=4896
+I KVMEM_QUERY_REPLAY_DONE session=7 begin=4848 end=4908 before_sampler=1
+T engine.cpp:2276  step 285 logits: top 79=33.5308  50806=25.1648  127870=20.0308   mean 1.9405  amax 33.5308
+T engine.cpp:1704  step 285: 12 tok / 1 seq, 1 logit row(s) -> tokens 79
+T engine.cpp:1715  step 285 in: [2688 6129 35 130073 220 130072 130071 220 8 130063 9 130063]
+D tokenizer.cpp:1463  tokenizer: step Split(\p{N}{1,3} behavior=1 invert=0) [dfa: 5 states, 2 classes]
+D tokenizer.cpp:1463  tokenizer: step Split((?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}+| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+ behavior=1 invert=0) [dfa: 19 states, 15 classes]
+D tokenizer.cpp:1463  tokenizer: step ByteLevel(add_prefix_space=0 use_regex=0)
+D tokenizer.cpp:1463  tokenizer: step decode ByteLevel
+T engine.cpp:2276  step 286 logits: top 5636=34.7207  42596=20.8978  661=20.4045   mean -0.7343  amax 34.7207
+T engine.cpp:1704  step 286: 1 tok / 1 seq, 1 logit row(s) -> tokens 5636
+T engine.cpp:1715  step 286 in: [79]
+T engine.cpp:2276  step 287 logits: top 12804=32.4348  14392=21.4221  7448=20.6768   mean -0.6875  amax 32.4348
+T engine.cpp:1704  step 287: 1 tok / 1 seq, 1 logit row(s) -> tokens 12804
+T engine.cpp:1715  step 287 in: [5636]
+T engine.cpp:2276  step 288 logits: top 71=33.9421  1843=19.6590  65=18.7191   mean -1.7451  amax 33.9421
+T engine.cpp:1704  step 288: 1 tok / 1 seq, 1 logit row(s) -> tokens 71
+T engine.cpp:1715  step 288 in: [12804]
+T engine.cpp:2276  step 289 logits: top 34=35.1992  130073=19.0412  442=18.0650   mean 1.7215  amax 35.1992
+T engine.cpp:1704  step 289: 1 tok / 1 seq, 1 logit row(s) -> tokens 34
+T engine.cpp:1715  step 289 in: [71]
+T engine.cpp:2276  step 290 logits: top 18048=35.5860  16579=18.5719  18340=17.6259   mean 0.0601  amax 35.5860
+T engine.cpp:1704  step 290: 1 tok / 1 seq, 1 logit row(s) -> tokens 18048
+T engine.cpp:1715  step 290 in: [34]
+T engine.cpp:2276  step 291 logits: top 17726=32.0811  17406=18.8175  18323=18.4120   mean 0.6423  amax 32.0811
+T engine.cpp:1704  step 291: 1 tok / 1 seq, 1 logit row(s) -> tokens 17726
+T engine.cpp:1715  step 291 in: [18048]
+T engine.cpp:2276  step 292 logits: top 36262=28.8944  220=21.5411  130073=20.7465   mean -0.1999  amax 28.8944
+T engine.cpp:1704  step 292: 1 tok / 1 seq, 1 logit row(s) -> tokens 36262
+T engine.cpp:1715  step 292 in: [17726]
+T engine.cpp:2276  step 293 logits: top 16965=28.4290  1085=18.2374  6495=17.6236   mean -0.6988  amax 28.4290
+T engine.cpp:1704  step 293: 1 tok / 1 seq, 1 logit row(s) -> tokens 16965
+T engine.cpp:1715  step 293 in: [36262]
+T engine.cpp:2276  step 294 logits: top 34=33.4155  130073=21.2367  442=17.4807   mean 1.6380  amax 33.4155
+T engine.cpp:1704  step 294: 1 tok / 1 seq, 1 logit row(s) -> tokens 34
+T engine.cpp:1715  step 294 in: [16965]
+T engine.cpp:2276  step 295 logits: top 10674=33.7137  19480=20.4872  130073=20.4446   mean 1.3073  amax 33.7137
+T engine.cpp:1704  step 295: 1 tok / 1 seq, 1 logit row(s) -> tokens 10674
+T engine.cpp:1715  step 295 in: [34]
+T engine.cpp:2276  step 296 logits: top 7395=35.0533  6862=19.6430  7140=18.3808   mean -0.0045  amax 35.0533
+T engine.cpp:1704  step 296: 1 tok / 1 seq, 1 logit row(s) -> tokens 7395
+T engine.cpp:1715  step 296 in: [10674]
+T engine.cpp:2276  step 297 logits: top 130073=39.9200  21=19.6302  220=18.4924   mean -1.1339  amax 39.9200
+T engine.cpp:1704  step 297: 1 tok / 1 seq, 1 logit row(s) -> tokens 130073
+T engine.cpp:1715  step 297 in: [7395]
+I KVMEM_CANONICAL_INPUT request=7 end=4901 accepted=4920 known=1
+I KVMEM_SESSION_RETAIN request=7 frontier=4920 output_tokens=13 accepted_rows=1 partial_tail=56 state_canonical=1
+I req chatcmpl-653ec60d0e223a5be02b7273 done from 127.0.0.1:7378 finish=stop prompt=4908 (cache 0) gen=13 reason=0 ttft=9.58s 3.1 tok/s 13.46s
+I KVMEM_STATISTICS request=7 session=7 incarnation=11 tokens=4920 steps=35 layers=42 complete=1 mean_k_l1=606394.555 bytes=1966784
+I KVMEM_SELECTION_SUMMARY session=7 rounds=18 spill=34 restore=1
+I KVMEM_PAGE_REUSE transactions=0 pages=0 journal_peak_bytes=0 rollbacks=0
+I KVMEM_SPILL_COPY session=7 avoided_bytes=187170816 avoided_staging_peak_bytes=11010048
+I KVMEM_PREFIX_CAPTURE frontier=4920 logical_bytes=24772608 copied_bytes=2752512 borrowed_bytes=2752512
+I KVMEM_SESSION_CACHE entries=1 logical_bytes=889425868 limit=2147483648 gpu_pages=0 pending=1
+Traceback (most recent call last):
+  File "<LOCAL_PATH>", line 269, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "<LOCAL_PATH>", line 244, in main
+    iq8r_result = run_side('iq8r', iq8r, build, rocm, out, args.port, args.startup_timeout, args.request_timeout)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<LOCAL_PATH>", line 213, in run_side
+    raise RuntimeError(f'{label} validation failed; see {side / "summary.json"}')
+RuntimeError: iq8r validation failed; see <LOCAL_PATH>

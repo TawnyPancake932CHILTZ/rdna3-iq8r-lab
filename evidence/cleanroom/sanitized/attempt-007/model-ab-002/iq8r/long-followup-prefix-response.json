@@ -1,0 +1,42 @@
+{
+  "id": "chatcmpl-653ec60d0e223a5be02b7273",
+  "object": "chat.completion",
+  "created": 1798364685,
+  "model": "minicpm5-validation",
+  "system_fingerprint": "radiance-2.0.0",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "ZEPHYR-731904 COPPER-285163"
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 4908,
+    "completion_tokens": 13,
+    "total_tokens": 4921,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "timings": {
+    "cache_n": 0,
+    "prompt_n": 4908,
+    "prompt_ms": 9573.114,
+    "prompt_per_token_ms": 1.9505122249388753,
+    "prompt_per_second": 512.6858407828424,
+    "predicted_n": 13,
+    "predicted_ms": 3883.0182999999997,
+    "predicted_per_token_ms": 323.58485833333333,
+    "predicted_per_second": 3.090379460740631,
+    "ttft_ms": 9584.546,
+    "total_ms": 13467.5643
+  }
+}

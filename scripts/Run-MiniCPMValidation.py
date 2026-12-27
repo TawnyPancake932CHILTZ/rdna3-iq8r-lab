@@ -171,8 +171,10 @@ def run_side(label: str, model: Path, build: Path, rocm: Path, out: Path, port: 
             prompt_tokens = long_case['usage'].get('prompt_tokens', 0)
             long_case['prompt_tokens'] = prompt_tokens
             long_case['passed'] = long_case['passed'] and 4300 <= prompt_tokens <= 5000
+            long_response = json.loads((side / long_case['response_file']).read_text(encoding='utf-8'))
+            long_assistant_content = long_response['choices'][0]['message'].get('content') or ''
             followup_messages = long_messages + [
-                {'role': 'assistant', 'content': f'{MARKERS[0]} {MARKERS[1]}'},
+                {'role': 'assistant', 'content': long_assistant_content},
                 {'role': 'user', 'content': 'Without rereading this instruction, repeat the two archive marker values exactly.'}]
             followup = ask('long-followup-prefix', followup_messages, 96)
             followup['markers_recovered'] = {marker: marker in followup['text'] for marker in MARKERS}

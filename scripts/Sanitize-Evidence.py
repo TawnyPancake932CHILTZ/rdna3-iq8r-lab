@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Create path-sanitized public copies without modifying source evidence."""
 from pathlib import Path
+import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,17 @@ def sanitize(text: str) -> str:
     return text
 
 
+def sanitize_json_value(value):
+    if isinstance(value, str):
+        return sanitize(value)
+    if isinstance(value, list):
+        return [sanitize_json_value(item) for item in value]
+    if isinstance(value, dict):
+        return {sanitize(key) if isinstance(key, str) else key: sanitize_json_value(item)
+                for key, item in value.items()}
+    return value
+
+
 def main():
     copied = []
     for source_root in sorted((ROOT / 'evidence').glob('*/original')):
@@ -31,8 +43,14 @@ def main():
             text = source.read_text(encoding='utf-8-sig', errors='replace')
             banner = 'SANITIZED COPY: local absolute paths replaced with <LOCAL_PATH>; source evidence is not modified.\n'
             if source.suffix.lower() == '.json':
-                # JSON must remain machine-readable; provenance is recorded separately.
-                destination.write_text(sanitize(text), encoding='utf-8')
+                # Keep JSON machine-readable even when paths occur inside escaped quotes.
+                sanitized_text = sanitize(text)
+                try:
+                    json.loads(sanitized_text)
+                except json.JSONDecodeError:
+                    sanitized_text = json.dumps(sanitize_json_value(json.loads(text)),
+                        ensure_ascii=False, indent=2) + '\n'
+                destination.write_text(sanitized_text, encoding='utf-8')
             else:
                 destination.write_text(banner + sanitize(text), encoding='utf-8')
             copied.append(str(relative))

@@ -30,7 +30,10 @@ try {
     foreach ($Variable in @(Get-ChildItem Env: | Where-Object { $_.Name -match '^(RADIANCE_|KVMEM_|KV_DIAG_|ROCM|HIP_)' -or $_.Name -in @('CC', 'CXX', 'CMAKE_PREFIX_PATH') })) {
         Remove-Item -LiteralPath ('Env:' + $Variable.Name)
     }
-    $VSWhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $ProgramFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+    if (-not $ProgramFilesX86) { $ProgramFilesX86 = ${env:ProgramFiles(x86)} }
+    if (-not $ProgramFilesX86) { throw 'Could not locate 32-bit Program Files; VS 2022 Build Tools discovery is unavailable.' }
+    $VSWhere = Join-Path $ProgramFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
     if (-not (Get-Command rc.exe -ErrorAction SilentlyContinue)) {
         if (-not (Test-Path -LiteralPath $VSWhere -PathType Leaf)) { throw 'rc.exe and vswhere.exe were not found. Install VS 2022 C++ Build Tools and the Windows SDK.' }
         $VSRoot = (& $VSWhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1)
